@@ -1,0 +1,5 @@
+# due to precompiled Python bytecode
+__pycache__
+
+# for macOS users
+.DS_Store
