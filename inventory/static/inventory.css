@@ -1,0 +1,112 @@
+/* Inventory module styles. Scoped under .inv so they can't leak into teammates' pages. */
+
+.inv {
+    max-width: 960px;
+    margin: 0 auto;
+    text-align: left;
+}
+
+.inv h2 { margin: 0 0 12px; }
+.inv code { font-size: 0.9em; color: #444; }
+.inv .crumbs { margin: 0 0 4px; font-size: 0.9em; }
+.inv a { color: #0b57d0; }
+
+.inv-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.inv-button, .inv button {
+    display: inline-block;
+    padding: 8px 14px;
+    margin: 0;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    background: white;
+    color: black;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+.inv .primary { background: #222; color: white; border-color: #222; }
+
+.inv-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin: 12px 0 16px;
+}
+.inv-toolbar input[type="search"] { flex: 1 1 220px; padding: 8px; }
+
+.inv-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+}
+.inv-table th, .inv-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+.inv-table th { background: #eee; font-size: 0.9em; }
+.inv-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.inv-table tr.low td { background: #fff6e0; }
+.inv-table tr.archived td { color: #888; }
+.inv-table .actions { white-space: nowrap; }
+.inv-table .actions a { margin-left: 8px; }
+.inv-table .up { color: #1a7f37; }
+.inv-table .down { color: #b3261e; }
+
+.tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-size: 0.75em;
+    background: #ddd;
+}
+.tag.warn { background: #f0b429; }
+
+.inv-form {
+    background: white;
+    padding: 20px;
+    border: 1px solid #ddd;
+    max-width: 560px;
+}
+.inv-form label { display: block; margin-bottom: 14px; }
+.inv-form input:not([type="checkbox"]):not([type="radio"]) {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 8px;
+    margin-top: 4px;
+}
+.inv-form input[readonly] { background: #f0f0f0; }
+.inv-form small, .inv .hint { color: #666; }
+.inv-form .row { display: flex; gap: 12px; flex-wrap: wrap; }
+.inv-form .row label { flex: 1 1 140px; }
+.inv-form label.check { display: flex; gap: 8px; align-items: baseline; }
+.inv-form fieldset { border: 1px solid #ddd; margin: 0 0 14px; padding: 10px 14px 0; }
+.form-actions { display: flex; gap: 16px; align-items: center; }
+
+.inv .empty { color: #666; padding: 24px 0; }
+
+
+@media (max-width: 640px) {
+    main { padding: 16px; }
+    .inv-table { display: block; overflow-x: auto; }
+}
+
+/* Delete box under the edit form: kept apart and red so it isn't clicked by habit. */
+.inv-danger {
+    max-width: 560px;
+    margin-top: 16px;
+    padding: 12px 20px;
+    border: 1px solid #f1b0aa;
+    background: #fdf3f2;
+}
+.inv-danger p { margin: 0 0 8px; }
+.inv .danger { background: #b3261e; color: white; border-color: #b3261e; }

@@ -10,8 +10,14 @@
 
 <p>Sales: $24,500</p>
 <p>Employees: 18</p>
-<p>Inventory Items: 124</p>
 <p>Sales down 10% from last month</p>
+
+{# One card per enabled module (modules.py). #}
+<div class="module-cards">
+	{% for module, data in cards %}
+	{% include module.card %}
+	{% endfor %}
+</div>
 
 <button>Download All Data as CSV</button>
 {% endblock %}

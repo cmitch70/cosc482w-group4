@@ -37,3 +37,44 @@ button {
     padding: 10px 15px;
     margin: 5px;
 }
+
+.flash {
+    max-width: 960px;
+    margin: 0 auto 16px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    text-align: left;
+    background: #e8f0fe;
+}
+
+.flash-success { background: #e6f4ea; }
+.flash-error { background: #fce8e6; }
+
+/* Dashboard cards: one per enabled module (shared by every module). */
+.module-cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 16px;
+    margin: 20px auto;
+    max-width: 960px;
+}
+
+.module-card {
+    flex: 1 1 300px;
+    max-width: 460px;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 16px 20px;
+    text-align: left;
+}
+
+.module-card h3 { margin: 0 0 12px; }
+.module-card h3 a { color: inherit; }
+.module-card .stats { display: flex; gap: 20px; flex-wrap: wrap; margin: 0 0 12px; }
+.module-card dt { font-size: 0.8em; color: #666; }
+.module-card dd { margin: 0; font-size: 1.4em; font-weight: bold; }
+.module-card .alert { background: #fff6e0; border-radius: 4px; padding: 8px 12px; margin: 8px 0 0; }
+.module-card .alert ul { margin: 6px 0; padding-left: 20px; }
+.module-card .ok { color: #1a7f37; margin: 0; }

@@ -3,3 +3,5 @@ __pycache__
 
 # for macOS users
 .DS_Store
+# local database and other per-machine data
+instance/

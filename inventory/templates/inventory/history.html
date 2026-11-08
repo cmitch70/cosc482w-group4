@@ -1,0 +1,31 @@
+{% extends "inventory/_base.html" %}
+{% block title %}History: {{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="inv">
+	<p class="crumbs"><a href="{{ url_for('inventory.product_list') }}">Inventory</a> /</p>
+	<div class="inv-heading">
+		<h2>History: {{ product.name }} <code>{{ product.sku }}</code></h2>
+		<a class="inv-button primary" href="{{ url_for('inventory.adjust', product_id=product.id) }}">Adjust stock</a>
+	</div>
+	<p class="current-inventory">Current Inventory: <strong>{{ product.current_inventory }}</strong></p>
+
+	{% if movements %}
+	<table class="inv-table">
+		<thead><tr><th>When (UTC)</th><th class="num">Change</th><th>Reason</th><th>Source</th></tr></thead>
+		<tbody>
+		{% for m in movements %}
+			<tr>
+				<td>{{ m.created_at }}</td>
+				<td class="num {{ 'up' if m.delta > 0 else 'down' }}">{{ '%+d' | format(m.delta) }}</td>
+				<td>{{ m.reason }}</td>
+				<td>{{ m.source }}</td>
+			</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	{% else %}
+	<p class="empty">No stock changes yet.</p>
+	{% endif %}
+</div>
+{% endblock %}

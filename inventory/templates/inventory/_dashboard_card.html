@@ -1,0 +1,29 @@
+{# Dashboard card. `data` = service.inventory_summary(). #}
+<section class="module-card">
+	<h3><a href="{{ url_for('inventory.product_list') }}">Inventory</a></h3>
+	<dl class="stats">
+		<div><dt>Products</dt><dd>{{ data.products }}</dd></div>
+		<div><dt>Units in inventory</dt><dd>{{ data.units }}</dd></div>
+		<div><dt>Stock value (cost)</dt><dd>{{ data.stock_value_cents | cents }}</dd></div>
+	</dl>
+
+	{% if data.low_stock_count %}
+	<div class="alert">
+		<strong>{{ data.low_stock_count }} low on stock</strong>
+		<ul>
+		{% for p in data.low_stock %}
+			<li><a href="{{ url_for('inventory.adjust', product_id=p.id) }}">{{ p.name }}</a>: {{ p.current_inventory }} left (reorder at {{ p.reorder_point }})</li>
+		{% endfor %}
+		</ul>
+		{% if data.low_stock_count > data.low_stock | length %}
+		<a href="{{ url_for('inventory.product_list', low=1) }}">See all low-stock items</a>
+		{% endif %}
+	</div>
+	{% else %}
+	<p class="ok">Nothing is below its reorder point.</p>
+	{% endif %}
+
+	{% if data.sync_errors %}
+	<p class="alert">{{ data.sync_errors }} channel sync{{ 's' if data.sync_errors != 1 }} failed.</p>
+	{% endif %}
+</section>

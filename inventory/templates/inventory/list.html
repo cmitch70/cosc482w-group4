@@ -1,0 +1,47 @@
+{% extends "inventory/_base.html" %}
+{% block title %}Inventory{% endblock %}
+
+{% block content %}
+<div class="inv">
+	<div class="inv-heading">
+		<h2>Inventory</h2>
+		<a class="inv-button primary" href="{{ url_for('inventory.product_new') }}">New product</a>
+	</div>
+
+	{# GET keeps filters in the URL (bookmarkable). #}
+	<form method="get" class="inv-toolbar">
+		<input type="search" name="q" value="{{ q }}" placeholder="Search SKU or name" aria-label="Search">
+		<label><input type="checkbox" name="low" value="1" {% if low %}checked{% endif %}> Low stock only</label>
+		<label><input type="checkbox" name="archived" value="1" {% if archived %}checked{% endif %}> Show archived</label>
+		<button type="submit">Filter</button>
+	</form>
+
+	{% if products %}
+	<table class="inv-table">
+		<thead>
+			<tr><th>SKU</th><th>Name</th><th class="num">Price</th><th class="num">Current inventory</th><th class="num">Reorder at</th><th></th></tr>
+		</thead>
+		<tbody>
+		{% for p in products %}
+			<tr class="{% if p.current_inventory <= p.reorder_point %}low{% endif %} {% if not p.is_active %}archived{% endif %}">
+				<td><code>{{ p.sku }}</code></td>
+				<td>{{ p.name }}{% if not p.is_active %} <span class="tag">archived</span>{% endif %}</td>
+				<td class="num">{{ p.price_cents | cents }}</td>
+				<td class="num">{{ p.current_inventory }}{% if p.current_inventory <= p.reorder_point %} <span class="tag warn">low</span>{% endif %}</td>
+				<td class="num">{{ p.reorder_point }}</td>
+				<td class="actions">
+					<a href="{{ url_for('inventory.adjust', product_id=p.id) }}">Adjust</a>
+					<a href="{{ url_for('inventory.history', product_id=p.id) }}">History</a>
+					<a href="{{ url_for('inventory.product_edit', product_id=p.id) }}">Edit</a>
+				</td>
+			</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	{% elif q or low %}
+	<p class="empty">No products match that filter.</p>
+	{% else %}
+	<p class="empty">No products yet. <a href="{{ url_for('inventory.product_new') }}">Add</a></p>
+	{% endif %}
+</div>
+{% endblock %}

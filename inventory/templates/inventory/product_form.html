@@ -1,0 +1,63 @@
+{% extends "inventory/_base.html" %}
+{% block title %}{{ 'Edit ' ~ product.name if product else 'New product' }}{% endblock %}
+
+{% block content %}
+<div class="inv">
+	<p class="crumbs"><a href="{{ url_for('inventory.product_list') }}">Inventory</a> /</p>
+	<h2>{{ 'Edit ' ~ product.name if product else 'New product' }}</h2>
+
+	<form method="post" class="inv-form">
+		{# CSRF token (required by Flask-WTF). #}
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		<label>SKU
+			{% if product %}
+			{# SKU is fixed once created: sales channels match listings by it. #}
+			<input name="sku" value="{{ form.sku }}" readonly>
+			<small>The SKU can't change after creation.</small>
+			{% else %}
+			<input name="sku" style= "text-transform: uppercase" autocapitalize="characters" value="{{ form.get('sku', '') }}" required maxlength="64" autofocus>
+			{% endif %}
+		</label>
+		<label>Name
+			<input name="name" value="{{ form.get('name', '') }}" required maxlength="200">
+		</label>
+		<div class="row">
+			<label>Price ($)
+				<input name="price" value="{{ form.get('price', '') }}" inputmode="decimal" placeholder="0.00">
+			</label>
+			<label>Cost ($)
+				<input name="cost" value="{{ form.get('cost', '') }}" inputmode="decimal" placeholder="0.00">
+			</label>
+			<label>Reorder at
+				<input name="reorder_point" type="number" min="0" step="1" value="{{ form.get('reorder_point', '0') }}">
+			</label>
+		</div>
+		{% if product %}
+		<label class="check">
+			<input type="checkbox" name="is_active" value="1" {% if form.get('is_active') %}checked{% endif %}>
+			Active (untick to archive: hides it from the list but keeps item history)
+		</label>
+		{% else %}
+		<p class="hint">New products start at 0 in inventory. Set stock on the next page.</p>
+		{% endif %}
+		<div class="form-actions">
+			<button type="submit" class="primary">{{ 'Save' if product else 'Create product' }}</button>
+			<a href="{{ url_for('inventory.product_list') }}">Cancel</a>
+		</div>
+	</form>
+
+	{% if product and can_delete %}
+	{# Separate form: forms can't nest. #}
+	<form method="post" action="{{ url_for('inventory.product_delete', product_id=product.id) }}"
+	      class="inv-danger"
+	      data-confirm="Delete {{ product.name }} permanently? This cannot be undone."
+	      onsubmit="return confirm(this.dataset.confirm);">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		<p>This product has no stock history yet, so it can be deleted if needed.</p>
+		<button type="submit" class="danger">Delete product</button>
+	</form>
+	{% elif product %}
+	<p class="hint">This product has stock history, so it can't be deleted. Untick Active to archive it.</p>
+	{% endif %}
+</div>
+{% endblock %}

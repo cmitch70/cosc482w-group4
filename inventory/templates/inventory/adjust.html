@@ -1,0 +1,31 @@
+{% extends "inventory/_base.html" %}
+{% block title %}Adjust {{ product.name }}{% endblock %}
+
+{% block content %}
+<div class="inv">
+	<p class="crumbs"><a href="{{ url_for('inventory.product_list') }}">Inventory</a> /</p>
+	<h2>Adjust stock: {{ product.name }}</h2>
+	<p class="current-inventory">Inventory: <strong>{{ product.current_inventory }}</strong></p>
+
+	<form method="post" class="inv-form">
+		{# CSRF token (required by Flask-WTF). #}
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		<fieldset>
+			<legend>Record a change</legend>
+			<label class="check"><input type="radio" name="mode" value="receive" {% if mode == 'receive' %}checked{% endif %}>
+				Received stock: enter how many arrived</label>
+			<label class="check"><input type="radio" name="mode" value="adjust" {% if mode == 'adjust' %}checked{% endif %}>
+				Correction: enter + or − amount (e.g. −2 for loss)</label>
+			<label class="check"><input type="radio" name="mode" value="count" {% if mode == 'count' %}checked{% endif %}>
+				Stock count: enter how many are on the shelf (indicator of sales)</label>
+		</fieldset>
+		<label>Amount
+			<input name="amount" type="number" step="1" required autofocus>
+		</label>
+		<div class="form-actions">
+			<button type="submit" class="primary">Record</button>
+			<a href="{{ url_for('inventory.history', product_id=product.id) }}">View history</a>
+		</div>
+	</form>
+</div>
+{% endblock %}
