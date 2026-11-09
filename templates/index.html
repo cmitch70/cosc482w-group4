@@ -1,23 +1,572 @@
+
 {% extends "_layout.html" %}
-{% block title %}Business Manager{% endblock %}
+{% block title %}Business Dashboard{% endblock %}
 
 {% block head %}
-	{{ super() }}
+{{ super() }}
+
+<style>
+.dashboard {
+    max-width: 1150px;
+    margin: 0 auto;
+    padding: 20px;
+    text-align: left;
+    color: #1e293b;
+}
+
+.dashboard * {
+    box-sizing: border-box;
+}
+
+.dashboard-header {
+    margin-bottom: 24px;
+}
+
+.dashboard-header h2 {
+    margin: 0 0 8px;
+    font-size: 28px;
+}
+
+.dashboard-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.dashboard h3 {
+    margin: 0 0 10px;
+    font-size: 18px;
+}
+
+/* Business Overview */
+
+.overview-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    align-items: stretch;
+    margin-bottom: 24px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.dash-stat {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    min-width: 0;
+}
+
+.stat-label {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 12px;
+}
+
+.dash-stat strong {
+    display: block;
+    font-size: 26px;
+    color: #0f172a;
+}
+
+/* Inventory Module */
+
+.overview-inventory {
+    display: flex;
+    min-width: 0;
+}
+
+.dashboard .overview-inventory .module-cards {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    align-items: stretch;
+    justify-content: stretch;
+}
+
+.dashboard .overview-inventory .module-card {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    min-width: 0;
+}
+
+/* Dashboard Sections */
+
+.dashboard-sections {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: stretch;
+    margin-bottom: 24px;
+}
+
+.dash-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 24px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.dash-panel p {
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0 0 20px;
+}
+
+/* Business Reports */
+
+.report-controls {
+    width: 100%;
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.report-controls form {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+.csv-upload {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    background: #f8fafc;
+    font-size: 13px;
+}
+
+.csv-upload::file-selector-button {
+    padding: 9px 12px;
+    margin-right: 12px;
+    border: none;
+    border-radius: 6px;
+    background: #e2e8f0;
+    cursor: pointer;
+}
+
+.report-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    align-items: stretch;
+}
+
+/* Buttons */
+
+.dashboard .dash-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 48px;
+    min-height: 48px;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 8px 12px;
+    background: #2563eb;
+    color: white;
+    border: 1px solid #2563eb;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+    text-align: center;
+    cursor: pointer;
+}
+
+.dashboard .dash-button:hover {
+    background: #1d4ed8;
+    color: white;
+}
+
+.dashboard .dash-button.secondary {
+    background: white;
+    color: #2563eb;
+}
+
+.dashboard .dash-button.secondary:hover {
+    background: #eff6ff;
+}
+
+.dashboard .report-buttons .dash-button {
+    width: 100%;
+    height: 48px;
+    margin: 0 !important;
+}
+
+.analysis-action {
+    width: 100%;
+    margin-top: auto;
+}
+
+.analysis-action form {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+.analysis-action .dash-button {
+    width: 100%;
+    height: 48px;
+}
+
+/* Imported CSV */
+
+.dash-scroll {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.dashboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.dashboard-table th,
+.dashboard-table td {
+    padding: 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+}
+
+.dashboard-table th {
+    background: #f8fafc;
+    color: #475569;
+}
+
+.dashboard-table tr:last-child td {
+    border-bottom: none;
+}
+
+/* AI Analysis Results */
+
+.ai-output {
+    padding: 24px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    line-height: 1.7;
+    font-size: 14px;
+    color: #334155;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ai-output h1,
+.ai-output h2,
+.ai-output h3 {
+    font-size: 18px;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 24px 0 12px;
+}
+
+.ai-output h1:first-child,
+.ai-output h2:first-child,
+.ai-output h3:first-child {
+    margin-top: 0;
+}
+
+.ai-output p {
+    margin: 10px 0;
+    color: #334155;
+}
+
+.ai-output ul,
+.ai-output ol {
+    padding-left: 24px;
+    margin: 12px 0;
+}
+
+.ai-output li {
+    margin-bottom: 8px;
+}
+
+.ai-output strong {
+    font-weight: 700;
+    color: #1e293b;
+}
+
+.ai-output hr {
+    border: none;
+    border-top: 1px solid #e2e8f0;
+    margin: 20px 0;
+}
+
+.analysis-results {
+    margin-top: 24px;
+}
+
+/* Responsive Layout */
+
+@media (max-width: 900px) {
+    .overview-layout,
+    .dashboard-sections {
+        grid-template-columns: 1fr;
+    }
+
+    .overview-inventory .module-card {
+        min-height: 150px;
+    }
+}
+
+@media (max-width: 500px) {
+    .dashboard {
+        padding: 12px;
+    }
+
+    .stats-grid {
+        gap: 10px;
+    }
+
+    .dash-stat {
+        padding: 14px;
+    }
+
+    .dash-stat strong {
+        font-size: 21px;
+    }
+
+    .dash-panel {
+        padding: 18px;
+    }
+
+    .report-buttons {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
 {% endblock %}
 
 {% block content %}
-<h2>Dashboard</h2>
 
-<p>Sales: $24,500</p>
-<p>Employees: 18</p>
-<p>Sales down 10% from last month</p>
+<div class="dashboard">
 
-{# One card per enabled module (modules.py). #}
-<div class="module-cards">
-	{% for module, data in cards %}
-	{% include module.card %}
-	{% endfor %}
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <h2>Business Dashboard</h2>
+        <p>
+            Monitor your business, manage reports,
+            and analyze performance.
+        </p>
+    </div>
+
+    <!-- Business Overview -->
+    <div class="overview-layout">
+
+        <!-- Inventory Statistics -->
+        <div class="stats-grid">
+
+            <div class="dash-stat">
+                <div class="stat-label">Total Products</div>
+                <strong>
+                    {{ inventory_stats.products if inventory_stats else 0 }}
+                </strong>
+            </div>
+
+            <div class="dash-stat">
+                <div class="stat-label">Units in Stock</div>
+                <strong>
+                    {{ inventory_stats.units if inventory_stats else 0 }}
+                </strong>
+            </div>
+
+            <div class="dash-stat">
+                <div class="stat-label">Inventory Cost Value</div>
+                <strong>
+                    {{ (inventory_stats.stock_value_cents | cents)
+                       if inventory_stats else "$0.00" }}
+                </strong>
+            </div>
+
+            <div class="dash-stat">
+                <div class="stat-label">Low-Stock Products</div>
+                <strong>
+                    {{ inventory_stats.low_stock_count
+                       if inventory_stats else 0 }}
+                </strong>
+            </div>
+
+        </div>
+
+        <!-- Existing Inventory Module -->
+        <div class="overview-inventory">
+            <div class="module-cards">
+
+                {% for module, data in cards %}
+                    {% include module.card %}
+                {% endfor %}
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Business Reports and AI Analysis -->
+    <div class="dashboard-sections">
+
+        <!-- Business Reports -->
+        <section class="dash-panel">
+
+            <h3>Business Reports</h3>
+
+            <p>
+                Import business data for analysis or export
+                your available business information as a CSV file.
+            </p>
+
+            <div class="report-controls">
+
+                <form id="business-import-form"
+                      method="POST"
+                      action="{{ url_for('dashboard.import_csv') }}"
+                      enctype="multipart/form-data">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="file"
+                           name="csv_file"
+                           class="csv-upload"
+                           accept=".csv"
+                           required>
+
+                </form>
+
+                <div class="report-buttons">
+
+                    <button type="submit"
+                            form="business-import-form"
+                            class="dash-button">
+                        Import Business Report
+                    </button>
+
+                    <a href="{{ url_for('dashboard.export_report') }}"
+                       class="dash-button secondary">
+                        Export Business Report
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- AI Business Analysis -->
+        <section class="dash-panel">
+
+            <h3>AI Business Analysis</h3>
+
+            <p>
+                Generate an analysis using available inventory
+                information and imported business reports.
+                Receive insights, identify problems, and get
+                recommendations for improvement.
+            </p>
+
+            <div class="analysis-action">
+
+                <form method="POST"
+                      action="{{ url_for('dashboard.analyze') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <button type="submit" class="dash-button">
+                        Analyze Business
+                    </button>
+
+                </form>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- Imported Business Report -->
+    {% if report %}
+    <section class="dash-panel">
+
+        <h3>Imported Business Report</h3>
+
+        <p>
+            {{ report.count }} rows imported.
+            Showing the first 10 rows.
+        </p>
+
+        <div class="dash-scroll">
+            <table class="dashboard-table">
+
+                <thead>
+                    <tr>
+                        {% for heading in report.headers %}
+                        <th>{{ heading }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for row in report.rows[:10] %}
+                    <tr>
+                        {% for heading in report.headers %}
+                        <td>{{ row[heading] }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+
+    </section>
+    {% endif %}
+
+    <!-- AI Business Analysis Results -->
+    {% if ai_summary %}
+    <section class="dash-panel analysis-results">
+
+        <h3>Business Analysis & Recommendations</h3>
+
+        <div class="ai-output">
+            {{ ai_summary | markdown }}
+        </div>
+
+        <p style="margin-top: 16px; margin-bottom: 0;">
+            AI recommendations may be inaccurate.
+            Review the results before making business decisions.
+        </p>
+
+    </section>
+    {% endif %}
+
 </div>
 
-<button>Download All Data as CSV</button>
 {% endblock %}

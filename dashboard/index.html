@@ -1,0 +1,226 @@
+
+{% extends "_layout.html" %}
+{% block title %}Business Dashboard{% endblock %}
+
+{% block head %}
+{{ super() }}
+<style>
+.dashboard {
+    max-width: 1050px;
+    margin: auto;
+    text-align: left;
+}
+
+.dash-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 14px;
+}
+
+.dash-stat, .dash-panel {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 18px;
+}
+
+.dash-stat strong {
+    display: block;
+    font-size: 1.7rem;
+    margin-top: 6px;
+}
+
+.dash-panel {
+    margin-top: 20px;
+}
+
+.dash-panel form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.dash-panel input {
+    padding: 9px;
+    max-width: 100%;
+}
+
+.dash-button {
+    display: inline-block;
+    padding: 10px 15px;
+    margin: 6px 6px 6px 0;
+    color: white;
+    background: #2158c7;
+    border: 0;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.dash-button:hover {
+    background: #1743a0;
+}
+
+.dash-panel table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.dash-panel th, .dash-panel td {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+    text-align: left;
+}
+
+.dash-scroll {
+    overflow-x: auto;
+}
+
+.ai-output {
+    white-space: pre-wrap;
+    background: #f4f7fc;
+    padding: 16px;
+    line-height: 1.6;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+
+    <h2>Business Dashboard</h2>
+    <p>View your business information, manage reports, and get AI insights.</p>
+
+    {% if inventory_stats %}
+    <div class="dash-grid">
+        <div class="dash-stat">
+            Products
+            <strong>{{ inventory_stats.products }}</strong>
+        </div>
+
+        <div class="dash-stat">
+            Units in Stock
+            <strong>{{ inventory_stats.units }}</strong>
+        </div>
+
+        <div class="dash-stat">
+            Inventory Cost Value
+            <strong>{{ inventory_stats.stock_value_cents | cents }}</strong>
+        </div>
+
+        <div class="dash-stat">
+            Low-Stock Products
+            <strong>{{ inventory_stats.low_stock_count }}</strong>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="module-cards">
+        {% for module, data in cards %}
+            {% include module.card %}
+        {% endfor %}
+    </div>
+
+    <section class="dash-panel">
+        <h3>Business Reports</h3>
+
+        <p>
+            Import a business report for analysis or export
+            your available business information as a CSV file.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('dashboard.import_csv') }}"
+              enctype="multipart/form-data">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="file"
+                   name="csv_file"
+                   accept=".csv"
+                   required>
+
+            <button class="dash-button" type="submit">
+                Import Business Report
+            </button>
+        </form>
+
+        <a class="dash-button"
+           href="{{ url_for('dashboard.export_report') }}">
+            Export Business Report
+        </a>
+    </section>
+
+    {% if report %}
+    <section class="dash-panel">
+        <h3>Imported Business Report</h3>
+
+        <p>
+            {{ report.count }} rows imported.
+            Showing the first 10.
+        </p>
+
+        <div class="dash-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        {% for heading in report.headers %}
+                        <th>{{ heading }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for row in report.rows[:10] %}
+                    <tr>
+                        {% for heading in report.headers %}
+                        <td>{{ row[heading] }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="dash-panel">
+        <h3>AI Business Analysis</h3>
+
+        <p>
+            Generate a complete business analysis using
+            available inventory information and imported
+            business reports.
+        </p>
+
+        <form method="POST"
+              action="{{ url_for('dashboard.analyze') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button class="dash-button" type="submit">
+                Analyze Business
+            </button>
+        </form>
+
+        {% if ai_summary %}
+        <h3>Business Analysis & Recommendations</h3>
+
+        <div class="ai-output">{{ ai_summary }}</div>
+
+        <p>
+            <small>
+                AI results may be inaccurate.
+                Review recommendations before acting.
+            </small>
+        </p>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}

@@ -5,3 +5,5 @@ __pycache__
 .DS_Store
 # local database and other per-machine data
 instance/
+.env
+.venv/
