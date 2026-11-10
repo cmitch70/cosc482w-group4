@@ -6,11 +6,54 @@
 {% endblock %}
 
 {% block content %}
-<h2>Employees</h2>
-
-<button>View Employees</button>
-<button>Manage Employees</button>
-<button>Timesheets</button>
-<button>Import CSV</button>
-<button>Export CSV</button>
+<div class="module-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Employees</h1>
+            <p class="page-subtitle">Organize your team and employee records.</p>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-person-lines-fill" aria-hidden="true"></i></div>
+                <h2>View Employees</h2>
+                <p>Review the people in your business.</p>
+                <button class="btn btn-primary" type="button">View Employees</button>
+            </section>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-person-gear" aria-hidden="true"></i></div>
+                <h2>Manage Employees</h2>
+                <p>Manage your employee information.</p>
+                <button class="btn btn-primary" type="button">Manage Employees</button>
+            </section>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></div>
+                <h2>Timesheets</h2>
+                <p>Review employee time records.</p>
+                <button class="btn btn-primary" type="button">Timesheets</button>
+            </section>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i></div>
+                <h2>Import Records</h2>
+                <p>Bring employee information into your workspace.</p>
+                <button class="btn btn-primary" type="button">Import CSV</button>
+            </section>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i></div>
+                <h2>Export Records</h2>
+                <p>Prepare employee records for export.</p>
+                <button class="btn btn-primary" type="button">Export CSV</button>
+            </section>
+        </div>
+    </div>
+</div>
 {% endblock %}

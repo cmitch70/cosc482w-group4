@@ -1,7 +1,7 @@
 
 import os
 
-from flask import Flask, g, render_template, session
+from flask import Flask, g, render_template, send_from_directory, session
 from dashboard import dashboard_bp
 from dashboard.routes import homepage as dashboard_homepage
 import inventory
@@ -33,6 +33,12 @@ def create_app(test_config=None):
 
 	os.makedirs(app.instance_path, exist_ok=True)
 	csrf.init_app(app)
+
+	@app.get("/spark-ui/assets/<path:filename>")
+	def spark_assets(filename):
+		return send_from_directory(
+			os.path.join(app.root_path, "spark-ui", "assets"), filename
+		)
 
 	@app.before_request
 	def load_business():

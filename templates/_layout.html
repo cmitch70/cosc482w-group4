@@ -1,34 +1,124 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	{% block head %}
-	<link rel="stylesheet" type="text/css" href="/static/css/style.css">
-    <title>{% block title %}{% endblock %}</title>
-	{% endblock %}
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% block head %}
+    <link rel="stylesheet" href="{{ url_for('spark_assets', filename='libs/bootstrap/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('spark_assets', filename='libs/bootstrap-icons/bootstrap-icons.css') }}">
+    <link rel="stylesheet" href="{{ url_for('spark_assets', filename='css/main.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <title>{% block title %}{% endblock %} | Business Manager</title>
+    {% endblock %}
 </head>
 <body>
-	<header>
-	    <h2>Business Manager</h2>
-	</header>
+    {% set current_endpoint = request.endpoint or '' %}
+    <aside class="sidebar-wrapper" id="sidebar">
+        <a href="{{ url_for('homepage') }}" class="sidebar-brand">
+            <i class="bi bi-asterisk" aria-hidden="true"></i>
+            <span>Business Manager</span>
+        </a>
 
-	<nav>
-	    <a href="/">Dashboard</a>
-	    {% if inventory_on %}<a href="/inventory/">Inventory</a>{% endif %}
-	    <a href="/finances/">Finances</a>
-	    <a href="/employees/">Employees</a>
-	    <a href="/business/">Business Profile</a>
-	</nav>
+        <div class="flex-grow-1 overflow-y-auto">
+            <div class="sidebar-menu-section">
+                <div class="sidebar-menu-title">Workspace</div>
+                <ul class="sidebar-menu-list">
+                    <li class="sidebar-menu-item">
+                        <a href="{{ url_for('homepage') }}"
+                           class="sidebar-menu-link{% if current_endpoint == 'homepage' or current_endpoint.startswith('dashboard.') %} active{% endif %}"
+                           {% if current_endpoint == 'homepage' or current_endpoint.startswith('dashboard.') %}aria-current="page"{% endif %}>
+                            <i class="bi bi-grid-fill" aria-hidden="true"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    {% if inventory_on %}
+                    <li class="sidebar-menu-item">
+                        <a href="{{ url_for('inventory.product_list') }}"
+                           class="sidebar-menu-link{% if current_endpoint.startswith('inventory.') %} active{% endif %}"
+                           {% if current_endpoint.startswith('inventory.') %}aria-current="page"{% endif %}>
+                            <i class="bi bi-box-seam" aria-hidden="true"></i>
+                            <span>Inventory</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                    <li class="sidebar-menu-item">
+                        <a href="{{ url_for('finances') }}"
+                           class="sidebar-menu-link{% if current_endpoint == 'finances' %} active{% endif %}"
+                           {% if current_endpoint == 'finances' %}aria-current="page"{% endif %}>
+                            <i class="bi bi-wallet2" aria-hidden="true"></i>
+                            <span>Finances</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-menu-item">
+                        <a href="{{ url_for('employees') }}"
+                           class="sidebar-menu-link{% if current_endpoint == 'employees' %} active{% endif %}"
+                           {% if current_endpoint == 'employees' %}aria-current="page"{% endif %}>
+                            <i class="bi bi-people" aria-hidden="true"></i>
+                            <span>Employees</span>
+                        </a>
+                    </li>
+                    <li class="sidebar-menu-item">
+                        <a href="{{ url_for('business') }}"
+                           class="sidebar-menu-link{% if current_endpoint == 'business' %} active{% endif %}"
+                           {% if current_endpoint == 'business' %}aria-current="page"{% endif %}>
+                            <i class="bi bi-building" aria-hidden="true"></i>
+                            <span>Business Profile</span>
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
 
-	<main>
-	    {# Flash messages. #}
-	    {% with messages = get_flashed_messages(with_categories=true) %}
-	    {% for category, message in messages %}
-	    <p class="flash flash-{{ category }}" role="status">{{ message }}</p>
-	    {% endfor %}
-	    {% endwith %}
-	    {% block content %}{% endblock %}
-	</main>
+        <div class="sidebar-profile">
+            <div class="sidebar-profile-icon" aria-hidden="true">
+                <i class="bi bi-shop"></i>
+            </div>
+            <div class="sidebar-profile-info">
+                <div class="sidebar-profile-name">Business owner</div>
+                <div class="sidebar-profile-email">Business Manager</div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="navbar-custom">
+            <div class="navbar-left">
+                <button class="btn-desktop-toggle d-none d-xl-flex align-items-center justify-content-center me-3"
+                        id="desktop-sidebar-toggle" aria-label="Minimize sidebar" type="button">
+                    <i class="bi bi-chevron-bar-left" aria-hidden="true"></i>
+                </button>
+                <button class="sidebar-toggle-btn me-2" id="sidebar-toggle"
+                        aria-label="Toggle navigation" type="button">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+                <span class="navbar-page-label">{{ self.title() }}</span>
+            </div>
+            <div class="navbar-actions">
+                <button class="navbar-action-btn" aria-label="Toggle fullscreen" id="btn-fullscreen" type="button">
+                    <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="content-area">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% for category, message in messages %}
+                <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
+                {% endfor %}
+            {% endwith %}
+            {% block content %}{% endblock %}
+        </main>
+
+        <footer class="footer-custom">
+            <div class="footer-left">
+                <span class="footer-logo"><i class="bi bi-asterisk" aria-hidden="true"></i> Business Manager</span>
+                <span class="footer-separator">|</span>
+                <span class="footer-copy">Manage your business in one place.</span>
+            </div>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('spark_assets', filename='libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('spark_assets', filename='js/dashboard.js') }}"></script>
 </body>
 </html>

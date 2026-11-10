@@ -6,11 +6,54 @@
 {% endblock %}
 
 {% block content %}
-<h2>Business Profile</h2>
-
-<button>Business Information</button>
-<button>Store Locations</button>
-<button>Business Type</button>
-<button>Import CSV</button>
-<button>Export CSV</button>
+<div class="module-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Business Profile</h1>
+            <p class="page-subtitle">Keep your business details and records organized.</p>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-building" aria-hidden="true"></i></div>
+                <h2>Business Information</h2>
+                <p>Review your business profile and core details.</p>
+                <button class="btn btn-primary" type="button">Business Information</button>
+            </section>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></div>
+                <h2>Store Locations</h2>
+                <p>Keep track of the locations associated with your business.</p>
+                <button class="btn btn-primary" type="button">Store Locations</button>
+            </section>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-tags" aria-hidden="true"></i></div>
+                <h2>Business Type</h2>
+                <p>View the business category used by your workspace.</p>
+                <button class="btn btn-primary" type="button">Business Type</button>
+            </section>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i></div>
+                <h2>Import Records</h2>
+                <p>Bring business data into your workspace.</p>
+                <button class="btn btn-primary" type="button">Import CSV</button>
+            </section>
+        </div>
+        <div class="col-md-6 col-xl-4">
+            <section class="module-action-card">
+                <div class="module-action-icon"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i></div>
+                <h2>Export Records</h2>
+                <p>Prepare your business information for export.</p>
+                <button class="btn btn-primary" type="button">Export CSV</button>
+            </section>
+        </div>
+    </div>
+</div>
 {% endblock %}

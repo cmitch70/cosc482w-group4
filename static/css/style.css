@@ -1,80 +1,134 @@
 body {
-    font-family: Arial, sans-serif;
     margin: 0;
-    background: #f5f5f5;
+    min-width: 320px;
 }
 
-header {
-    background: #222;
-    color: white;
-    padding: 15px 25px;
-    text-align: center;
+.navbar-custom {
+    grid-template-columns: minmax(0, 1fr) auto !important;
 }
 
-nav {
-    background: white;
-    border-bottom: 1px solid #ccc;
-    padding: 12px 20px;
-    text-align: center;
+.navbar-actions {
+    grid-column: 2;
 }
 
-nav a {
-    text-decoration: none;
-    color: black;
-    padding: 12px 18px;
+.content-area {
+    width: 100%;
+    max-width: 1500px;
+    margin: 2rem auto 0;
+    flex: 1;
+    text-align: left;
 }
 
-nav a:hover {
-    background: #ddd;
+.navbar-page-label {
+    color: var(--text-main);
+    font-size: 1rem;
+    font-weight: 700;
 }
 
-main {
-    padding: 30px;
-    text-align: center;
-}
-
-button {
-    padding: 10px 15px;
-    margin: 5px;
+.sidebar-profile-icon {
+    display: flex;
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-lg);
+    background: var(--brand-forest-medium);
+    color: var(--brand-lime);
+    font-size: 1.15rem;
 }
 
 .flash {
-    max-width: 960px;
-    margin: 0 auto 16px;
-    padding: 10px 14px;
-    border-radius: 4px;
-    text-align: left;
-    background: #e8f0fe;
+    margin: 0 0 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-md);
+    background: #fff;
+    color: var(--text-main);
 }
 
-.flash-success { background: #e6f4ea; }
-.flash-error { background: #fce8e6; }
+.flash-success {
+    border-color: #bbf7d0;
+    background: var(--sys-green-bg);
+}
 
-/* Dashboard cards: one per enabled module (shared by every module). */
-.module-cards {
+.flash-error {
+    border-color: #fecaca;
+    background: var(--sys-red-bg);
+}
+
+.flash-info {
+    background: #eff6ff;
+}
+
+.module-page {
+    padding: 0.25rem 0 1.5rem;
+}
+
+.module-page .page-header {
+    margin-bottom: 1.5rem;
+}
+
+.module-page .page-header p {
+    margin: 0;
+    color: var(--text-muted-green);
+}
+
+.module-action-card {
+    height: 100%;
+    padding: 1.5rem;
+    border: 1px solid var(--border-light);
+    border-radius: var(--radius-xl);
+    background: var(--card-background);
+    box-shadow: var(--shadow-sm);
+}
+
+.module-action-icon {
     display: flex;
-    flex-wrap: wrap;
+    width: 46px;
+    height: 46px;
+    align-items: center;
     justify-content: center;
-    gap: 16px;
-    margin: 20px auto;
-    max-width: 960px;
+    margin-bottom: 1rem;
+    border-radius: var(--radius-md);
+    background: var(--brand-lime-translucent);
+    color: var(--brand-forest-medium);
+    font-size: 1.25rem;
 }
 
-.module-card {
-    flex: 1 1 300px;
-    max-width: 460px;
-    background: white;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    padding: 16px 20px;
-    text-align: left;
+.module-action-card h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.05rem;
 }
 
-.module-card h3 { margin: 0 0 12px; }
-.module-card h3 a { color: inherit; }
-.module-card .stats { display: flex; gap: 20px; flex-wrap: wrap; margin: 0 0 12px; }
-.module-card dt { font-size: 0.8em; color: #666; }
-.module-card dd { margin: 0; font-size: 1.4em; font-weight: bold; }
-.module-card .alert { background: #fff6e0; border-radius: 4px; padding: 8px 12px; margin: 8px 0 0; }
-.module-card .alert ul { margin: 6px 0; padding-left: 20px; }
-.module-card .ok { color: #1a7f37; margin: 0; }
+.module-action-card p {
+    min-height: 2.8rem;
+    color: var(--text-muted-green);
+}
+
+.module-action-card .btn {
+    border-radius: var(--radius-md);
+    font-weight: 600;
+}
+
+.module-action-card .btn-primary {
+    border-color: var(--brand-forest-medium);
+    background: var(--brand-forest-medium);
+}
+
+.module-action-card .btn-primary:hover {
+    border-color: var(--brand-forest-dark);
+    background: var(--brand-forest-dark);
+}
+
+@media (max-width: 1200px) {
+    .content-area {
+        margin-top: 1.5rem;
+    }
+}
+
+@media (max-width: 768px) {
+    .content-area {
+        margin-top: 1rem;
+    }
+}
