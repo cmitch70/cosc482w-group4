@@ -1,0 +1,43 @@
+{% extends "finances/_base.html" %}
+{% block title %}Add expense{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="page-header">
+    <div>
+      <p class="crumbs"><a href="{{ url_for('finances.expense_list') }}">Expenses</a></p>
+      <h1 class="page-title">Add expense</h1>
+    </div>
+  </div>
+
+  <form method="post" class="fin-form fin-form-narrow">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label>
+      Category
+      <select name="category">
+        {% for category in categories %}
+          <option value="{{ category }}"
+            {% if form.get('category') == category %}selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>
+      Amount
+      <input name="amount" inputmode="decimal" required
+             value="{{ form.get('amount', '') }}" placeholder="0.00">
+    </label>
+
+    <label>
+      Note (optional)
+      <input name="note" maxlength="200" value="{{ form.get('note', '') }}">
+    </label>
+
+    <div class="fin-actions">
+      <button class="btn btn-primary" type="submit">Save expense</button>
+      <a class="btn" href="{{ url_for('finances.expense_list') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

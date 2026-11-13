@@ -1,0 +1,204 @@
+/* Finances module styles. Uses the Spark design tokens so this matches the
+   rest of the app; the shared classes (.module-page, .module-action-card,
+   .btn) come from static/css/style.css. */
+
+.fin-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.fin-stats {
+  margin-bottom: 1.5rem;
+}
+
+.fin-stat {
+  height: 100%;
+  padding: 1.25rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  background: var(--card-background);
+  box-shadow: var(--shadow-sm);
+}
+
+.fin-stat-label {
+  display: block;
+  margin-bottom: 0.5rem;
+  color: var(--text-muted-green);
+  font-size: 0.8rem;
+}
+
+.fin-stat strong {
+  display: block;
+  color: var(--text-main);
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fin-stat .fin-negative {
+  color: #b42318;
+}
+
+.fin-trend {
+  display: inline-block;
+  margin-top: 0.4rem;
+  font-size: 0.8rem;
+}
+
+.fin-trend.up { color: var(--brand-forest-medium); }
+.fin-trend.down { color: #b42318; }
+.fin-trend.muted { color: var(--text-muted-green); }
+
+/* Panels and tables ------------------------------------------------------ */
+
+.fin-panel {
+  height: 100%;
+  padding: 1.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-xl);
+  background: var(--card-background);
+  box-shadow: var(--shadow-sm);
+}
+
+.fin-panel-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.fin-panel-head h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.fin-recent {
+  margin-top: 1.5rem;
+}
+
+.fin-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.fin-panel .fin-table {
+  border: 0;
+  border-radius: 0;
+}
+
+.fin-table th,
+.fin-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-light);
+  text-align: left;
+}
+
+.fin-table th { background: #f4f6f5; font-size: 0.9em; }
+.fin-table tfoot th { background: #fff; }
+.fin-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.fin-table .actions { white-space: nowrap; }
+.fin-table code { font-size: 0.9em; color: #444; }
+
+.fin-table a { color: var(--brand-forest-medium); }
+.fin-table a:hover { color: var(--brand-forest-dark); }
+
+.tag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--sys-orange-bg);
+  font-size: 0.75em;
+}
+
+/* Forms ------------------------------------------------------------------ */
+
+.fin-form {
+  padding: 1.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--card-background);
+}
+
+.fin-form-narrow { max-width: 480px; }
+
+.fin-form label {
+  display: block;
+  margin-bottom: 14px;
+}
+
+.fin-form input,
+.fin-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  margin-top: 4px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+}
+
+.fin-lines input,
+.fin-lines select {
+  margin-top: 0;
+}
+
+.fin-lines .qty { max-width: 80px; text-align: right; }
+.fin-lines .price { max-width: 120px; text-align: right; }
+
+.fin-form-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.fin-form-row label { margin-bottom: 0; }
+.fin-form-row .grow { flex: 1; min-width: 220px; }
+
+.fin-actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1.25rem;
+}
+
+.fin-hint,
+.fin-note {
+  margin-top: 1rem;
+  color: var(--text-muted-green);
+  font-size: 0.9rem;
+}
+
+.crumbs {
+  margin: 0 0 4px;
+  font-size: 0.9em;
+}
+
+.empty {
+  padding: 1rem 0;
+  color: var(--text-muted-green);
+}
+
+/* A delete button that sits in a table row without looking like a button. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand-forest-medium);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:hover { color: var(--brand-forest-dark); }
+
+.fin-table .actions form { display: inline; margin: 0; }
+
+@media (max-width: 640px) {
+  .fin-table { display: block; overflow-x: auto; }
+}

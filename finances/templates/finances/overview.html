@@ -1,0 +1,145 @@
+{% extends "finances/_base.html" %}
+{% block title %}Finances{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Finances</h1>
+      <p class="page-subtitle">Keep an eye on sales, pricing, and financial records.</p>
+    </div>
+  </div>
+
+  <div class="row g-4 fin-stats">
+    <div class="col-6 col-xl-3">
+      <div class="fin-stat">
+        <span class="fin-stat-label">Sales this month</span>
+        <strong>{{ summary.sales_this_month_cents | cents }}</strong>
+        {% if summary.sales_change_percent is not none %}
+          <span class="fin-trend {{ 'up' if summary.sales_change_percent >= 0 else 'down' }}">
+            <i class="bi bi-arrow-{{ 'up' if summary.sales_change_percent >= 0 else 'down' }}-right"
+               aria-hidden="true"></i>
+            {{ summary.sales_change_percent | abs }}% vs last month
+          </span>
+        {% else %}
+          <span class="fin-trend muted">No sales last month to compare</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="fin-stat">
+        <span class="fin-stat-label">Sales last month</span>
+        <strong>{{ summary.sales_last_month_cents | cents }}</strong>
+        <span class="fin-trend muted">{{ summary.sale_count_this_month }} sale{{ '' if summary.sale_count_this_month == 1 else 's' }} this month</span>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="fin-stat">
+        <span class="fin-stat-label">Expenses this month</span>
+        <strong>{{ summary.expenses_this_month_cents | cents }}</strong>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="fin-stat">
+        <span class="fin-stat-label">Profit this month</span>
+        <strong class="{{ 'fin-negative' if summary.profit_this_month_cents < 0 }}">
+          {%- if summary.profit_this_month_cents < 0 -%}
+            -{{ (-summary.profit_this_month_cents) | cents }}
+          {%- else -%}
+            {{ summary.profit_this_month_cents | cents }}
+          {%- endif -%}
+        </strong>
+        <span class="fin-trend muted">Sales minus expenses</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-6 col-xl-4">
+      <section class="module-action-card">
+        <div class="module-action-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></div>
+        <h2>Sales</h2>
+        <p>Review your business sales information.</p>
+        <a class="btn btn-primary" href="{{ url_for('finances.sale_list') }}">Sales</a>
+      </section>
+    </div>
+    <div class="col-md-6 col-xl-4">
+      <section class="module-action-card">
+        <div class="module-action-icon"><i class="bi bi-bag-plus" aria-hidden="true"></i></div>
+        <h2>Record a sale</h2>
+        <p>Enter a sale and take the items out of stock.</p>
+        <a class="btn btn-primary" href="{{ url_for('finances.sale_new') }}">New sale</a>
+      </section>
+    </div>
+    <div class="col-md-6 col-xl-4">
+      <section class="module-action-card">
+        <div class="module-action-icon"><i class="bi bi-currency-dollar" aria-hidden="true"></i></div>
+        <h2>Pricing</h2>
+        <p>Manage pricing information for your business.</p>
+        <a class="btn btn-primary" href="{{ url_for('finances.pricing') }}">Pricing</a>
+      </section>
+    </div>
+    <div class="col-md-6 col-xl-4">
+      <section class="module-action-card">
+        <div class="module-action-icon"><i class="bi bi-receipt" aria-hidden="true"></i></div>
+        <h2>Expenses</h2>
+        <p>Record what the business spends.</p>
+        <a class="btn btn-primary" href="{{ url_for('finances.expense_list') }}">Expenses</a>
+      </section>
+    </div>
+  </div>
+
+  <div class="row g-4 fin-recent">
+    <div class="col-xl-6">
+      <section class="fin-panel">
+        <div class="fin-panel-head">
+          <h2>Recent sales</h2>
+          <a href="{{ url_for('finances.sale_list') }}">See all</a>
+        </div>
+        {% if recent_sales %}
+          <table class="fin-table">
+            <thead><tr><th>Date</th><th>Lines</th><th>Paid by</th><th class="num">Total</th></tr></thead>
+            <tbody>
+              {% for sale in recent_sales %}
+                <tr>
+                  <td><a href="{{ url_for('finances.sale_detail', sale_id=sale.id) }}">{{ sale.sold_at }}</a></td>
+                  <td>{{ sale.line_count }}</td>
+                  <td>{{ sale.payment_method }}</td>
+                  <td class="num">{{ sale.total_cents | cents }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="empty">No sales yet. <a href="{{ url_for('finances.sale_new') }}">Record one</a></p>
+        {% endif %}
+      </section>
+    </div>
+
+    <div class="col-xl-6">
+      <section class="fin-panel">
+        <div class="fin-panel-head">
+          <h2>Recent expenses</h2>
+          <a href="{{ url_for('finances.expense_list') }}">See all</a>
+        </div>
+        {% if recent_expenses %}
+          <table class="fin-table">
+            <thead><tr><th>Date</th><th>Category</th><th class="num">Amount</th></tr></thead>
+            <tbody>
+              {% for expense in recent_expenses %}
+                <tr>
+                  <td>{{ expense.spent_at }}</td>
+                  <td>{{ expense.category }}</td>
+                  <td class="num">{{ expense.amount_cents | cents }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <p class="empty">No expenses yet. <a href="{{ url_for('finances.expense_new') }}">Add one</a></p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

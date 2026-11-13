@@ -1,0 +1,80 @@
+{% extends "finances/_base.html" %}
+{% block title %}Record a sale{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Record a sale</h1>
+      <p class="page-subtitle">Stocked items come off the shelf when you save.</p>
+    </div>
+  </div>
+
+  <form method="post" class="fin-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <table class="fin-table fin-lines">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Or describe it</th>
+          <th class="num">Qty</th>
+          <th class="num">Unit price</th>
+        </tr>
+      </thead>
+      <tbody>
+        {# Five blank rows; empty ones are ignored on save. #}
+        {% for i in range(5) %}
+          <tr>
+            <td>
+              <select name="line_product" aria-label="Product on line {{ i + 1 }}">
+                <option value="">&mdash; one-off item &mdash;</option>
+                {% for p in products %}
+                  <option value="{{ p.id }}">
+                    {{ p.name }} ({{ p.price_cents | cents }}, {{ p.current_inventory }} in stock)
+                  </option>
+                {% endfor %}
+              </select>
+            </td>
+            <td><input name="line_name" placeholder="Only for one-off items"
+                       aria-label="Description on line {{ i + 1 }}"></td>
+            <td class="num"><input name="line_qty" inputmode="numeric" class="qty"
+                                   aria-label="Quantity on line {{ i + 1 }}"></td>
+            <td class="num"><input name="line_price" inputmode="decimal" class="price"
+                                   placeholder="product price"
+                                   aria-label="Price on line {{ i + 1 }}"></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p class="fin-hint">
+      Pick a product and a quantity. Leave the price blank to use the product's own price.
+      For something you don't stock, leave the product box on "one-off item" and type a
+      description and a price.
+    </p>
+
+    <div class="fin-form-row">
+      <label>
+        Paid by
+        <select name="payment_method">
+          {% for method in payment_methods %}
+            <option value="{{ method }}"
+              {% if form.get('payment_method') == method %}selected{% endif %}>{{ method }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="grow">
+        Note (optional)
+        <input name="note" value="{{ form.get('note', '') }}" maxlength="200">
+      </label>
+    </div>
+
+    <div class="fin-actions">
+      <button class="btn btn-primary" type="submit">Record sale</button>
+      <a class="btn" href="{{ url_for('finances.overview') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

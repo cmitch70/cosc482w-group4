@@ -42,9 +42,9 @@
                     </li>
                     {% endif %}
                     <li class="sidebar-menu-item">
-                        <a href="{{ url_for('finances') }}"
-                           class="sidebar-menu-link{% if current_endpoint == 'finances' %} active{% endif %}"
-                           {% if current_endpoint == 'finances' %}aria-current="page"{% endif %}>
+                        <a href="{{ url_for('finances.overview') }}"
+                           class="sidebar-menu-link{% if current_endpoint.startswith('finances.') %} active{% endif %}"
+                           {% if current_endpoint.startswith('finances.') %}aria-current="page"{% endif %}>
                             <i class="bi bi-wallet2" aria-hidden="true"></i>
                             <span>Finances</span>
                         </a>

@@ -1,0 +1,54 @@
+{% extends "finances/_base.html" %}
+{% block title %}Pricing{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Pricing</h1>
+      <p class="page-subtitle">Set what you charge. Change as many as you like, then save once.</p>
+    </div>
+  </div>
+
+  {% if products %}
+    <form method="post" class="fin-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <table class="fin-table">
+        <thead>
+          <tr><th>SKU</th><th>Name</th><th class="num">Cost</th><th class="num">In stock</th><th class="num">Price</th><th class="num">Margin</th></tr>
+        </thead>
+        <tbody>
+          {% for p in products %}
+            <tr>
+              <td><code>{{ p.sku }}</code></td>
+              <td>{{ p.name }}</td>
+              <td class="num">{{ p.cost_cents | cents }}</td>
+              <td class="num">{{ p.current_inventory }}</td>
+              <td class="num">
+                <input type="hidden" name="product_id" value="{{ p.id }}">
+                <input name="price" class="price" inputmode="decimal"
+                       value="{{ '%.2f' | format(p.price_cents / 100) }}"
+                       aria-label="Price for {{ p.name }}">
+              </td>
+              <td class="num">
+                {% if p.price_cents and p.cost_cents %}
+                  {{ ((p.price_cents - p.cost_cents) / p.price_cents * 100) | round(0) | int }}%
+                {% else %}
+                  &mdash;
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <div class="fin-actions">
+        <button class="btn btn-primary" type="submit">Save prices</button>
+        <a class="btn" href="{{ url_for('finances.overview') }}">Back</a>
+      </div>
+    </form>
+  {% else %}
+    <p class="empty">No products to price yet. Add some in Inventory first.</p>
+  {% endif %}
+</div>
+{% endblock %}
