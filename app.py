@@ -5,6 +5,7 @@ from flask import Flask, g, render_template, send_from_directory, session
 from dashboard import dashboard_bp
 from dashboard.routes import homepage as dashboard_homepage
 import inventory
+import employees
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 from extensions import csrf
@@ -55,6 +56,7 @@ def create_app(test_config=None):
 
 	inventory.init_app(app)
 	app.register_blueprint(dashboard_bp)
+	employees.init_app(app)
 
 	@app.route("/")
 	def homepage():
@@ -64,9 +66,6 @@ def create_app(test_config=None):
 	def finances():
 		return render_template("finances.html")
 
-	@app.route("/employees/")
-	def employees():
-		return render_template("employees.html")
 
 	@app.route("/business/")
 	def business():

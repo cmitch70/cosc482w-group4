@@ -1,59 +1,1379 @@
+
 {% extends "_layout.html" %}
 {% block title %}Employees{% endblock %}
 
 {% block head %}
-	{{ super() }}
+{{ super() }}
+<style>
+.employee-page {
+    max-width: 1150px;
+    margin: 0 auto;
+}
+
+.employee-page * {
+    box-sizing: border-box;
+}
+
+.employee-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+}
+
+.employee-stat,
+.employee-panel {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.employee-stat span {
+    display: block;
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 8px;
+}
+
+.employee-stat strong {
+    font-size: 28px;
+    color: #1e293b;
+}
+
+.employee-panel {
+    margin-bottom: 22px;
+}
+
+.employee-panel h2 {
+    margin: 0 0 20px;
+    font-size: 20px;
+}
+
+.employee-form-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.employee-field {
+    min-width: 0;
+}
+
+.employee-field label {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.employee-field .form-control,
+.employee-field .form-select {
+    width: 100%;
+    min-width: 0;
+    height: 46px;
+    padding: 10px 12px;
+    border: 1px solid #d8e0e6;
+    border-radius: 8px;
+    background: #f7f9fa;
+    font-size: 14px;
+}
+
+.employee-field .form-control:focus,
+.employee-field .form-select:focus {
+    border-color: #103827;
+    box-shadow: 0 0 0 3px rgba(16, 56, 39, 0.1);
+    outline: none;
+}
+
+.employee-form-actions,
+.employee-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.employee-form-actions {
+    margin-top: 24px;
+    flex-wrap: wrap;
+}
+
+.employee-page .employee-submit-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 46px;
+    padding: 10px 20px;
+    border: 1px solid #103827;
+    border-radius: 8px;
+    background: #103827;
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.employee-page .employee-submit-btn:hover {
+    background: #0b291d;
+    color: #fff;
+}
+
+.employee-page .employee-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 9px 15px;
+    border: 1px solid;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.employee-page .employee-action-edit {
+    color: #103827;
+    border-color: #103827;
+}
+
+.employee-page .employee-action-edit:hover {
+    color: #fff;
+    background: #103827;
+}
+
+.employee-page .employee-action-danger {
+    color: #dc2626;
+    border-color: #dc2626;
+}
+
+.employee-page .employee-action-danger:hover {
+    color: #fff;
+    background: #dc2626;
+}
+
+.employee-page .employee-action-neutral {
+    color: #475569;
+    border-color: #cbd5e1;
+}
+
+.employee-page .employee-action-neutral:hover {
+    background: #f1f5f9;
+}
+
+.employee-page .employee-action-confirm {
+    color: #fff;
+    background: #dc2626;
+    border-color: #dc2626;
+}
+
+.employee-page .employee-action-confirm:hover {
+    color: #fff;
+    background: #b91c1c;
+}
+
+/* Employee Tables */
+
+.employee-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.employee-table {
+    width: 100%;
+    min-width: 980px;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.employee-table th,
+.employee-table td {
+    padding: 14px 12px;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.employee-table th {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.employee-table td {
+    font-size: 14px;
+}
+
+.employee-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.employee-table th:last-child,
+.employee-table td:last-child {
+    text-align: right;
+}
+
+.employee-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+}
+
+.employee-actions form {
+    margin: 0;
+}
+
+.employee-subtext {
+    display: block;
+    margin-top: 4px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.employee-details-link {
+    display: block;
+    margin-top: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #31644f;
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.employee-details-link:hover {
+    color: #103827;
+}
+
+.employee-empty {
+    text-align: center;
+    padding: 24px;
+    color: #64748b;
+}
+
+.former-heading {
+    cursor: pointer;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* Dialogs */
+
+.employee-dialog {
+    width: min(470px, calc(100vw - 32px));
+    max-width: 100%;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    background: #fff;
+    color: #1e293b;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+
+.employee-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.employee-dialog h3 {
+    margin: 0 0 8px;
+    font-size: 20px;
+}
+
+.employee-dialog p {
+    margin: 0 0 12px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.employee-dialog form {
+    display: grid;
+    gap: 10px;
+}
+
+.employee-dialog form label {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.employee-dialog .form-control,
+.employee-dialog .form-select {
+    min-height: 44px;
+}
+
+.employee-dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+/* View Details Popup */
+
+.employee-details-dialog {
+    width: min(550px, calc(100vw - 32px));
+    max-width: 100%;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    padding: 22px 26px;
+}
+
+.employee-details-dialog h3 {
+    font-size: 23px;
+}
+
+.employee-detail-section {
+    border-top: 1px solid #e2e8f0;
+    padding: 12px 0;
+}
+
+.employee-detail-section h4 {
+    margin: 0 0 10px;
+    color: #103827;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.employee-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 28px;
+}
+
+.employee-detail-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.employee-detail-item span {
+    display: block;
+    margin-bottom: 3px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.employee-detail-item strong {
+    display: block;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.employee-detail-item-full {
+    grid-column: 1 / -1;
+}
+
+.employee-address-line {
+    display: block;
+    color: #1e293b;
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.employee-field textarea.form-control {
+    height: auto;
+    min-height: 90px;
+    resize: vertical;
+}
+
+.employee-dialog textarea.form-control {
+    min-height: 90px;
+    resize: vertical;
+}
+
+/* Responsive Layout */
+
+@media (max-width: 900px) {
+    .employee-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .employee-stats,
+    .employee-form-grid,
+    .employee-detail-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .employee-stat,
+    .employee-panel {
+        padding: 18px;
+    }
+
+    .employee-details-dialog {
+        padding: 18px;
+    }
+
+    .employee-detail-item-full {
+        grid-column: auto;
+    }
+}
+</style>
 {% endblock %}
 
 {% block content %}
-<div class="module-page">
+
+{% set states = [
+    ('AL', 'Alabama'),
+    ('AK', 'Alaska'),
+    ('AZ', 'Arizona'),
+    ('AR', 'Arkansas'),
+    ('CA', 'California'),
+    ('CO', 'Colorado'),
+    ('CT', 'Connecticut'),
+    ('DE', 'Delaware'),
+    ('DC', 'District of Columbia'),
+    ('FL', 'Florida'),
+    ('GA', 'Georgia'),
+    ('HI', 'Hawaii'),
+    ('ID', 'Idaho'),
+    ('IL', 'Illinois'),
+    ('IN', 'Indiana'),
+    ('IA', 'Iowa'),
+    ('KS', 'Kansas'),
+    ('KY', 'Kentucky'),
+    ('LA', 'Louisiana'),
+    ('ME', 'Maine'),
+    ('MD', 'Maryland'),
+    ('MA', 'Massachusetts'),
+    ('MI', 'Michigan'),
+    ('MN', 'Minnesota'),
+    ('MS', 'Mississippi'),
+    ('MO', 'Missouri'),
+    ('MT', 'Montana'),
+    ('NE', 'Nebraska'),
+    ('NV', 'Nevada'),
+    ('NH', 'New Hampshire'),
+    ('NJ', 'New Jersey'),
+    ('NM', 'New Mexico'),
+    ('NY', 'New York'),
+    ('NC', 'North Carolina'),
+    ('ND', 'North Dakota'),
+    ('OH', 'Ohio'),
+    ('OK', 'Oklahoma'),
+    ('OR', 'Oregon'),
+    ('PA', 'Pennsylvania'),
+    ('RI', 'Rhode Island'),
+    ('SC', 'South Carolina'),
+    ('SD', 'South Dakota'),
+    ('TN', 'Tennessee'),
+    ('TX', 'Texas'),
+    ('UT', 'Utah'),
+    ('VT', 'Vermont'),
+    ('VA', 'Virginia'),
+    ('WA', 'Washington'),
+    ('WV', 'West Virginia'),
+    ('WI', 'Wisconsin'),
+    ('WY', 'Wyoming')
+] %}
+
+{% set state_names = dict(states) %}
+
+<!-- Employee Details Popup -->
+
+{% macro employee_details(employee) %}
+
+<dialog class="employee-dialog employee-details-dialog"
+        id="details-{{ employee['id'] }}">
+
+    <h3>{{ employee['name'] }}</h3>
+    <p>Complete Employee Information</p>
+
+    <!-- Personal Information -->
+
+    <section class="employee-detail-section">
+        <h4>Personal Information</h4>
+
+        <div class="employee-detail-grid">
+
+            <div class="employee-detail-item">
+                <span>First Name</span>
+                <strong>{{ employee['first_name'] or 'Not recorded' }}</strong>
+            </div>
+
+            <div class="employee-detail-item">
+                <span>Middle Name</span>
+                <strong>{{ employee['middle_name'] or 'None' }}</strong>
+            </div>
+
+            <div class="employee-detail-item">
+                <span>Last Name</span>
+                <strong>{{ employee['last_name'] or 'Not recorded' }}</strong>
+            </div>
+
+            <div class="employee-detail-item">
+                <span>Date of Birth</span>
+                <strong>{{ employee['birth_date'] or 'Not recorded' }}</strong>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Contact Information -->
+
+    <section class="employee-detail-section">
+        <h4>Contact Information</h4>
+
+        <div class="employee-detail-grid">
+
+            <div class="employee-detail-item">
+                <span>Phone Number</span>
+                <strong class="employee-phone-display">
+                    {{ employee['phone'] or 'Not recorded' }}
+                </strong>
+            </div>
+
+            <div class="employee-detail-item">
+                <span>Email Address</span>
+                <strong>{{ employee['email'] or 'Not recorded' }}</strong>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- Home Address -->
+
+    <section class="employee-detail-section">
+        <h4>Home Address</h4>
+
+        {% if employee['address_line1'] %}
+
+            <div class="employee-address-line">
+                {{ employee['address_line1'] }}
+            </div>
+
+            {% if employee['address_line2'] %}
+                <div class="employee-address-line">
+                    {{ employee['address_line2'] }}
+                </div>
+            {% endif %}
+
+            <div class="employee-address-line">
+                {{ employee['city'] }}{% if employee['city'] and employee['state'] %}, {% endif %}{{ state_names.get(employee['state'], employee['state']) }} {{ employee['zip_code'] }}
+            </div>
+
+        {% else %}
+
+            <div class="employee-address-line">
+                Not recorded
+            </div>
+
+        {% endif %}
+    </section>
+
+    <!-- Employment Information -->
+
+    <section class="employee-detail-section">
+        <h4>Employment Information</h4>
+
+        <div class="employee-detail-grid">
+
+            <div class="employee-detail-item">
+                <span>Position</span>
+                <strong>{{ employee['position'] or 'Not recorded' }}</strong>
+            </div>
+
+            <div class="employee-detail-item">
+                <span>Employment Type</span>
+                <strong>{{ employee['employment_type'] or 'Not recorded' }}</strong>
+            </div>
+
+            <div class="employee-detail-item">
+                <span>Hourly Rate</span>
+                <strong>{{ employee['hourly_rate_cents'] | cents }}</strong>
+            </div>
+
+            <div class="employee-detail-item">
+                <span>Hire Date</span>
+                <strong>{{ employee['hire_date'] or 'Not recorded' }}</strong>
+            </div>
+
+            {% if not employee['active'] %}
+
+                <div class="employee-detail-item">
+                    <span>End Date</span>
+                    <strong>{{ employee['end_date'] or 'Not recorded' }}</strong>
+                </div>
+
+                <div class="employee-detail-item">
+                    <span>Reason for Leaving</span>
+                    <strong>{{ employee['departure_reason'] or 'Not recorded' }}</strong>
+                </div>
+
+            {% endif %}
+
+            <div class="employee-detail-item employee-detail-item-full">
+                <span>Employment Status</span>
+                <strong>
+                    {{ 'Current Employee' if employee['active'] else 'Former Employee' }}
+                </strong>
+            </div>
+
+            <!-- Departure Notes Only If They Exist -->
+
+            {% if not employee['active'] and employee['departure_notes']|default('', true)|trim %}
+
+                <div class="employee-detail-item employee-detail-item-full">
+                    <span>Departure Notes</span>
+                    <strong>{{ employee['departure_notes']|trim }}</strong>
+                </div>
+
+            {% endif %}
+
+            {% if employee['department'] %}
+
+                <div class="employee-detail-item employee-detail-item-full">
+                    <span>Previous Department</span>
+                    <strong>{{ employee['department'] }}</strong>
+                </div>
+
+            {% endif %}
+
+        </div>
+    </section>
+
+    <!-- Record Information -->
+
+    <section class="employee-detail-section">
+        <h4>Record Information</h4>
+
+        <div class="employee-detail-grid">
+
+            <div class="employee-detail-item">
+                <span>Employee ID</span>
+                <strong>{{ employee['id'] }}</strong>
+            </div>
+
+            <div class="employee-detail-item">
+                <span>Record Created</span>
+                <strong>{{ employee['created_at'] or 'Not recorded' }}</strong>
+            </div>
+
+        </div>
+    </section>
+
+    <div class="employee-dialog-actions">
+        <button type="button"
+                class="employee-action-btn employee-action-neutral"
+                onclick="this.closest('dialog').close()">
+            Close
+        </button>
+    </div>
+
+</dialog>
+
+{% endmacro %}
+
+<div class="module-page employee-page">
+
+    <!-- Page Header -->
+
     <div class="page-header">
-        <div>
-            <h1 class="page-title">Employees</h1>
-            <p class="page-subtitle">Organize your team and employee records.</p>
-        </div>
+        <h1 class="page-title">Employee Management</h1>
+        <p class="page-subtitle">
+            Manage employee records and employment history.
+        </p>
     </div>
-    <div class="row g-4">
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-person-lines-fill" aria-hidden="true"></i></div>
-                <h2>View Employees</h2>
-                <p>Review the people in your business.</p>
-                <button class="btn btn-primary" type="button">View Employees</button>
-            </section>
+
+    <!-- Statistics -->
+
+    <div class="employee-stats">
+
+        <div class="employee-stat">
+            <span>Total Employees</span>
+            <strong>
+                {{ current_employees|length + former_employees|length }}
+            </strong>
         </div>
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-person-gear" aria-hidden="true"></i></div>
-                <h2>Manage Employees</h2>
-                <p>Manage your employee information.</p>
-                <button class="btn btn-primary" type="button">Manage Employees</button>
-            </section>
+
+        <div class="employee-stat">
+            <span>Current Employees</span>
+            <strong>{{ current_employees|length }}</strong>
         </div>
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-clock-history" aria-hidden="true"></i></div>
-                <h2>Timesheets</h2>
-                <p>Review employee time records.</p>
-                <button class="btn btn-primary" type="button">Timesheets</button>
-            </section>
+
+        <div class="employee-stat">
+            <span>Former Employees</span>
+            <strong>{{ former_employees|length }}</strong>
         </div>
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i></div>
-                <h2>Import Records</h2>
-                <p>Bring employee information into your workspace.</p>
-                <button class="btn btn-primary" type="button">Import CSV</button>
-            </section>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i></div>
-                <h2>Export Records</h2>
-                <p>Prepare employee records for export.</p>
-                <button class="btn btn-primary" type="button">Export CSV</button>
-            </section>
-        </div>
+
     </div>
+
+    <!-- Add or Edit Employee -->
+
+    <section class="employee-panel" id="employee-form">
+
+        <h2>{{ 'Edit Employee' if editing else 'Add Employee' }}</h2>
+
+        <form method="POST"
+              action="{{ url_for('employees.edit', employee_id=editing['id']) if editing else url_for('employees.add') }}">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <div class="employee-form-grid">
+
+                <!-- Row 1 -->
+
+                <div class="employee-field">
+                    <label for="first_name">First Name</label>
+                    <input class="form-control"
+                           id="first_name"
+                           name="first_name"
+                           maxlength="100"
+                           value="{{ (editing['first_name'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <div class="employee-field">
+                    <label for="middle_name">Middle Name (Optional)</label>
+                    <input class="form-control"
+                           id="middle_name"
+                           name="middle_name"
+                           maxlength="100"
+                           value="{{ (editing['middle_name'] or '') if editing else '' }}">
+                </div>
+
+                <div class="employee-field">
+                    <label for="last_name">Last Name</label>
+                    <input class="form-control"
+                           id="last_name"
+                           name="last_name"
+                           maxlength="100"
+                           value="{{ (editing['last_name'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <!-- Row 2 -->
+
+                <div class="employee-field">
+                    <label for="birth_date">Date of Birth</label>
+                    <input class="form-control"
+                           id="birth_date"
+                           name="birth_date"
+                           type="date"
+                           value="{{ (editing['birth_date'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <div class="employee-field">
+                    <label for="phone">Phone Number</label>
+                    <input class="form-control"
+                           id="phone"
+                           name="phone"
+                           type="tel"
+                           inputmode="numeric"
+                           maxlength="12"
+                           pattern="[0-9]{3}-[0-9]{3}-[0-9]{4}"
+                           title="Enter a 10-digit phone number."
+                           value="{{ (editing['phone'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <div class="employee-field">
+                    <label for="email">Email Address</label>
+                    <input class="form-control"
+                           id="email"
+                           name="email"
+                           type="email"
+                           maxlength="200"
+                           value="{{ (editing['email'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <!-- Row 3 -->
+
+                <div class="employee-field">
+                    <label for="position">Position</label>
+                    <input class="form-control"
+                           id="position"
+                           name="position"
+                           maxlength="100"
+                           value="{{ (editing['position'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <div class="employee-field">
+                    <label for="employment_type">Employment Type</label>
+
+                    <select class="form-select"
+                            id="employment_type"
+                            name="employment_type"
+                            required>
+
+                        {% for kind in ['Full-time', 'Part-time', 'Contract', 'Temporary'] %}
+
+                            <option value="{{ kind }}"
+                                {% if (editing['employment_type'] if editing else 'Full-time') == kind %}
+                                    selected
+                                {% endif %}>
+                                {{ kind }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="employee-field">
+                    <label for="hourly_rate">Hourly Rate ($)</label>
+                    <input class="form-control"
+                           id="hourly_rate"
+                           name="hourly_rate"
+                           type="number"
+                           min="0"
+                           step="0.01"
+                           value="{{ '%.2f'|format(editing['hourly_rate_cents'] / 100) if editing else '' }}"
+                           required>
+                </div>
+
+                <!-- Row 4 -->
+
+                <div class="employee-field">
+                    <label for="hire_date">Hire Date</label>
+                    <input class="form-control"
+                           id="hire_date"
+                           name="hire_date"
+                           type="date"
+                           value="{{ (editing['hire_date'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <div class="employee-field">
+                    <label for="address_line1">Street Address</label>
+                    <input class="form-control"
+                           id="address_line1"
+                           name="address_line1"
+                           maxlength="200"
+                           value="{{ (editing['address_line1'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <div class="employee-field">
+                    <label for="address_line2">
+                        Apartment / Suite (Optional)
+                    </label>
+                    <input class="form-control"
+                           id="address_line2"
+                           name="address_line2"
+                           maxlength="100"
+                           value="{{ (editing['address_line2'] or '') if editing else '' }}">
+                </div>
+
+                <!-- Row 5 -->
+
+                <div class="employee-field">
+                    <label for="city">City</label>
+                    <input class="form-control"
+                           id="city"
+                           name="city"
+                           maxlength="100"
+                           value="{{ (editing['city'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <div class="employee-field">
+                    <label for="state">State</label>
+
+                    <select class="form-select"
+                            id="state"
+                            name="state"
+                            required>
+
+                        <option value="">Select State</option>
+
+                        {% for abbreviation, state_name in states %}
+
+                            <option value="{{ state_name }}"
+                                {% if editing and editing['state'] in [state_name, abbreviation] %}
+                                    selected
+                                {% endif %}>
+                                {{ state_name }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+                </div>
+
+                <div class="employee-field">
+                    <label for="zip_code">ZIP Code</label>
+                    <input class="form-control"
+                           id="zip_code"
+                           name="zip_code"
+                           inputmode="numeric"
+                           maxlength="10"
+                           pattern="[0-9]{5}(-[0-9]{4})?"
+                           value="{{ (editing['zip_code'] or '') if editing else '' }}"
+                           required>
+                </div>
+
+                <!-- Former Employee Fields -->
+
+                {% if editing and not editing['active'] %}
+
+                    <div class="employee-field">
+                        <label for="end_date">End Date</label>
+                        <input class="form-control"
+                               id="end_date"
+                               name="end_date"
+                               type="date"
+                               value="{{ editing['end_date'] or '' }}"
+                               required>
+                    </div>
+
+                    <div class="employee-field">
+                        <label for="departure_reason">Reason for Leaving</label>
+
+                        <select class="form-select"
+                                id="departure_reason"
+                                name="departure_reason"
+                                required>
+
+                            <option value="">Select Reason</option>
+
+                            {% for reason in ['Resigned', 'Terminated', 'Laid off', 'Contract ended', 'Other'] %}
+
+                                <option value="{{ reason }}"
+                                    {% if editing['departure_reason'] == reason %}
+                                        selected
+                                    {% endif %}>
+                                    {{ reason }}
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div class="employee-field">
+                        <label for="employee_status">
+                            Employment Status
+                        </label>
+                        <input class="form-control"
+                               id="employee_status"
+                               value="Former Employee"
+                               readonly>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+            <!-- Edit Departure Notes -->
+
+            {% if editing and not editing['active'] %}
+
+                <div class="employee-field" style="margin-top: 20px;">
+                    <label for="departure_notes">
+                        Departure Notes (Optional)
+                    </label>
+
+                    <textarea class="form-control"
+                              id="departure_notes"
+                              name="departure_notes"
+                              maxlength="2000"
+                              rows="3">{{ editing['departure_notes'] or '' }}</textarea>
+                </div>
+
+            {% endif %}
+
+            <div class="employee-form-actions">
+
+                <button type="submit" class="employee-submit-btn">
+                    {{ 'Save Changes' if editing else 'Add Employee' }}
+                </button>
+
+                {% if editing %}
+
+                    <a class="employee-action-btn employee-action-neutral"
+                       href="{{ url_for('employees.index') }}">
+                        Cancel
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        </form>
+    </section>
+
+    <!-- Current Employees -->
+
+    <section class="employee-panel">
+
+        <h2>Current Employees ({{ current_employees|length }})</h2>
+
+        <div class="employee-table-wrapper">
+
+            <table class="employee-table">
+
+                <colgroup>
+                    <col style="width: 16%">
+                    <col style="width: 12%">
+                    <col style="width: 14%">
+                    <col style="width: 12%">
+                    <col style="width: 20%">
+                    <col style="width: 26%">
+                </colgroup>
+
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Position</th>
+                        <th>Hire Date</th>
+                        <th>Hourly Rate</th>
+                        <th>Contact</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for employee in current_employees %}
+
+                        <tr>
+
+                            <td>
+                                <strong>{{ employee['name'] }}</strong>
+
+                                <span class="employee-subtext">
+                                    Employee ID: {{ employee['id'] }}
+                                </span>
+
+                                <button type="button"
+                                        class="employee-details-link"
+                                        onclick="document.getElementById('details-{{ employee['id'] }}').showModal()">
+                                    View Details
+                                </button>
+                            </td>
+
+                            <td>
+                                {{ employee['position'] }}
+                                <span class="employee-subtext">
+                                    {{ employee['employment_type'] }}
+                                </span>
+                            </td>
+
+                            <td>
+                                {{ employee['hire_date'] or 'Not recorded' }}
+                            </td>
+
+                            <td>
+                                {{ employee['hourly_rate_cents'] | cents }}
+                            </td>
+
+                            <td>
+                                {{ employee['email'] or 'Not recorded' }}
+                                <span class="employee-subtext employee-phone-display">
+                                    {{ employee['phone'] or '' }}
+                                </span>
+                            </td>
+
+                            <td>
+                                <div class="employee-actions">
+
+                                    <a class="employee-action-btn employee-action-edit"
+                                       href="{{ url_for('employees.edit', employee_id=employee['id']) }}#employee-form">
+                                        Edit
+                                    </a>
+
+                                    <button type="button"
+                                            class="employee-action-btn employee-action-danger"
+                                            onclick="document.getElementById('end-dialog-{{ employee['id'] }}').showModal()">
+                                        End Employment
+                                    </button>
+
+                                </div>
+                            </td>
+
+                        </tr>
+
+                    {% else %}
+
+                        <tr>
+                            <td colspan="6" class="employee-empty">
+                                No current employees.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        <!-- Employee Details and End Employment Dialogs -->
+
+        {% for employee in current_employees %}
+
+            {{ employee_details(employee) }}
+
+            <dialog class="employee-dialog"
+                    id="end-dialog-{{ employee['id'] }}">
+
+                <h3>End Employment</h3>
+
+                <p>
+                    Record the last working day and reason
+                    for {{ employee['name'] }}.
+                </p>
+
+                <form method="POST"
+                      action="{{ url_for('employees.end', employee_id=employee['id']) }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <label for="end-{{ employee['id'] }}">
+                        End Date
+                    </label>
+
+                    <input class="form-control"
+                           id="end-{{ employee['id'] }}"
+                           name="end_date"
+                           type="date"
+                           required>
+
+                    <label for="reason-{{ employee['id'] }}">
+                        Reason for Leaving
+                    </label>
+
+                    <select class="form-select"
+                            id="reason-{{ employee['id'] }}"
+                            name="departure_reason"
+                            required>
+
+                        <option value="">Select Reason</option>
+
+                        {% for reason in ['Resigned', 'Terminated', 'Laid off', 'Contract ended', 'Other'] %}
+
+                            <option value="{{ reason }}">
+                                {{ reason }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                    <!-- Optional Departure Notes -->
+
+                    <label for="departure-notes-{{ employee['id'] }}">
+                        Departure Notes (Optional)
+                    </label>
+
+                    <textarea class="form-control"
+                              id="departure-notes-{{ employee['id'] }}"
+                              name="departure_notes"
+                              maxlength="2000"
+                              rows="3"></textarea>
+
+                    <div class="employee-dialog-actions">
+
+                        <button type="button"
+                                class="employee-action-btn employee-action-neutral"
+                                onclick="this.closest('dialog').close()">
+                            Cancel
+                        </button>
+
+                        <button type="submit"
+                                class="employee-action-btn employee-action-confirm">
+                            Confirm End Employment
+                        </button>
+
+                    </div>
+
+                </form>
+            </dialog>
+
+        {% endfor %}
+
+    </section>
+
+    <!-- Former Employees -->
+
+    <section class="employee-panel">
+
+        <details {% if editing and not editing['active'] %}open{% endif %}>
+
+            <summary class="former-heading">
+                Former Employees ({{ former_employees|length }})
+            </summary>
+
+            <div class="employee-table-wrapper mt-3">
+
+                <table class="employee-table">
+
+                    <colgroup>
+                        <col style="width: 18%">
+                        <col style="width: 13%">
+                        <col style="width: 14%">
+                        <col style="width: 14%">
+                        <col style="width: 15%">
+                        <col style="width: 26%">
+                    </colgroup>
+
+                    <thead>
+                        <tr>
+                            <th>Employee</th>
+                            <th>Position</th>
+                            <th>Hire Date</th>
+                            <th>End Date</th>
+                            <th>Reason</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for employee in former_employees %}
+
+                            <tr>
+
+                                <td>
+                                    <strong>{{ employee['name'] }}</strong>
+
+                                    <span class="employee-subtext">
+                                        Employee ID: {{ employee['id'] }}
+                                    </span>
+
+                                    <button type="button"
+                                            class="employee-details-link"
+                                            onclick="document.getElementById('details-{{ employee['id'] }}').showModal()">
+                                        View Details
+                                    </button>
+                                </td>
+
+                                <td>
+                                    {{ employee['position'] }}
+                                </td>
+
+                                <td>
+                                    {{ employee['hire_date'] or 'Not recorded' }}
+                                </td>
+
+                                <td>
+                                    {{ employee['end_date'] or 'Not recorded' }}
+                                </td>
+
+                                <td>
+                                    {{ employee['departure_reason'] or 'Not recorded' }}
+                                </td>
+
+                                <td>
+                                    <div class="employee-actions">
+
+                                        <a class="employee-action-btn employee-action-edit"
+                                           href="{{ url_for('employees.edit', employee_id=employee['id']) }}#employee-form">
+                                            Edit
+                                        </a>
+
+                                        <form method="POST"
+                                              action="{{ url_for('employees.delete', employee_id=employee['id']) }}"
+                                              onsubmit="return confirm('Permanently delete this former employee? This cannot be undone.');">
+
+                                            <input type="hidden"
+                                                   name="csrf_token"
+                                                   value="{{ csrf_token() }}">
+
+                                            <button type="submit"
+                                                    class="employee-action-btn employee-action-danger">
+                                                Delete
+                                            </button>
+
+                                        </form>
+
+                                    </div>
+                                </td>
+
+                            </tr>
+
+                        {% else %}
+
+                            <tr>
+                                <td colspan="6" class="employee-empty">
+                                    No former employees recorded.
+                                </td>
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </details>
+
+        <!-- Former Employee Details -->
+
+        {% for employee in former_employees %}
+
+            {{ employee_details(employee) }}
+
+        {% endfor %}
+
+    </section>
+
 </div>
+
+<!-- Automatic Phone Number Formatting -->
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const phoneInput = document.getElementById("phone");
+
+    function formatPhone(value) {
+        const digits = value.replace(/\D/g, "").slice(0, 10);
+
+        if (digits.length > 6) {
+            return (
+                digits.slice(0, 3) + "-" +
+                digits.slice(3, 6) + "-" +
+                digits.slice(6)
+            );
+        }
+
+        if (digits.length > 3) {
+            return (
+                digits.slice(0, 3) + "-" +
+                digits.slice(3)
+            );
+        }
+
+        return digits;
+    }
+
+    if (phoneInput) {
+        phoneInput.addEventListener("input", function () {
+            phoneInput.value = formatPhone(phoneInput.value);
+        });
+
+        phoneInput.value = formatPhone(phoneInput.value);
+    }
+
+    document.querySelectorAll(".employee-phone-display").forEach(
+        function (element) {
+            const value = element.textContent.trim();
+
+            if (value.replace(/\D/g, "").length === 10) {
+                element.textContent = formatPhone(value);
+            }
+        }
+    );
+});
+</script>
+
 {% endblock %}
