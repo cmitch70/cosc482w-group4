@@ -6,10 +6,30 @@ from flask import (
 
 from . import dashboard_bp, service
 from modules import dashboard_cards
+from inventory.db import get_db
 
 
 def show_dashboard(ai_summary=None):
     inventory = service.inventory_data()
+
+    employee_stats = {"total": 0, "current": 0, "former": 0}
+    db = get_db()
+
+    employee_table_exists = db.execute(
+        "SELECT 1 FROM sqlite_master "
+        "WHERE type='table' AND name='employees'"
+    ).fetchone()
+
+    if employee_table_exists and g.business is not None:
+        counts = db.execute(
+            "SELECT COUNT(*) AS total, "
+            "COALESCE(SUM(CASE WHEN active = 1 THEN 1 ELSE 0 END), 0) AS current, "
+            "COALESCE(SUM(CASE WHEN active = 0 THEN 1 ELSE 0 END), 0) AS former "
+            "FROM employees WHERE business_id = ?",
+            (g.business["id"],),
+        ).fetchone()
+
+        employee_stats = dict(counts)
 
     return render_template(
         "index.html",
@@ -18,6 +38,7 @@ def show_dashboard(ai_summary=None):
         ),
         report=service.load_report(),
         inventory_stats=inventory["summary"] if inventory else None,
+        employee_stats=employee_stats,
         ai_summary=ai_summary,
     )
 

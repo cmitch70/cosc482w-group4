@@ -6,6 +6,7 @@ from dashboard import dashboard_bp
 from dashboard.routes import homepage as dashboard_homepage
 import inventory
 import finances
+import employees
 from markdown_it import MarkdownIt
 from markupsafe import Markup
 from extensions import csrf
@@ -58,14 +59,12 @@ def create_app(test_config=None):
 	# After inventory: our foreign keys point at its tables.
 	finances.init_app(app)
 	app.register_blueprint(dashboard_bp)
+	employees.init_app(app)
 
 	@app.route("/")
 	def homepage():
 		return dashboard_homepage()
 
-	@app.route("/employees/")
-	def employees():
-		return render_template("employees.html")
 
 	@app.route("/business/")
 	def business():

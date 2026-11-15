@@ -40,64 +40,81 @@
 
 /* Business Overview */
 
-.overview-layout {
+.dashboard-overview-cards {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
     align-items: stretch;
     margin-bottom: 24px;
 }
 
-.stats-grid {
+.dashboard-overview-cards .dash-panel {
+    margin: 0;
+}
+
+.dashboard-overview-cards h3 a {
+    color: #103827;
+    text-decoration: none;
+}
+
+.dashboard-overview-cards h3 a:hover {
+    text-decoration: underline;
+}
+
+.dashboard-summary {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    gap: 24px 20px;
+    margin: 12px 0 0;
 }
 
-.dash-stat {
-    background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 20px;
+.dashboard-summary > div {
     min-width: 0;
 }
 
-.stat-label {
-    font-size: 13px;
+.dashboard-summary dt {
     color: #64748b;
-    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 400;
+    margin: 0 0 12px;
 }
 
-.dash-stat strong {
-    display: block;
-    font-size: 26px;
+.dashboard-summary dd {
     color: #0f172a;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin: 0;
 }
 
-/* Inventory Module */
+/* Inventory and Employees share the same summary styles. */
 
 .overview-inventory {
-    display: flex;
     min-width: 0;
 }
 
-.dashboard .overview-inventory .module-cards {
-    display: flex;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    margin: 0;
-    align-items: stretch;
-    justify-content: stretch;
+.dashboard-stock-note {
+    margin: 20px 0 0 !important;
+    font-size: 14px;
 }
 
-.dashboard .overview-inventory .module-card {
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    margin: 0;
-    min-width: 0;
+.dashboard-stock-alert {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #f0d9bd;
+    border-radius: 8px;
+    background: #fffaf2;
+    color: #6d421b;
+    font-size: 14px;
+}
+
+.dashboard-stock-alert ul {
+    padding-left: 20px;
+    margin: 8px 0 0;
+}
+
+.dashboard-stock-alert a {
+    color: #103827;
 }
 
 /* Dashboard Sections */
@@ -325,13 +342,9 @@
 /* Responsive Layout */
 
 @media (max-width: 900px) {
-    .overview-layout,
+    .dashboard-overview-cards,
     .dashboard-sections {
         grid-template-columns: 1fr;
-    }
-
-    .overview-inventory .module-card {
-        min-height: 150px;
     }
 }
 
@@ -340,16 +353,12 @@
         padding: 12px;
     }
 
-    .stats-grid {
-        gap: 10px;
+    .dashboard-summary {
+        gap: 18px 14px;
     }
 
-    .dash-stat {
-        padding: 14px;
-    }
-
-    .dash-stat strong {
-        font-size: 21px;
+    .dashboard-summary dd {
+        font-size: 22px;
     }
 
     .dash-panel {
@@ -376,54 +385,85 @@
         </p>
     </div>
 
-    <!-- Business Overview -->
-    <div class="overview-layout">
+    <!-- Business Overview: Inventory and Employees -->
+    <div class="dashboard-overview-cards">
 
-        <!-- Inventory Statistics -->
-        <div class="stats-grid">
+        <!-- Inventory Card -->
+        <section class="dash-panel overview-inventory">
+            <h3><a href="{{ url_for('inventory.product_list') }}">Inventory</a></h3>
 
-            <div class="dash-stat">
-                <div class="stat-label">Total Products</div>
-                <strong>
-                    {{ inventory_stats.products if inventory_stats else 0 }}
-                </strong>
+            {% if inventory_stats %}
+            <dl class="dashboard-summary">
+                <div>
+                    <dt>Total Products</dt>
+                    <dd>{{ inventory_stats.products }}</dd>
+                </div>
+                <div>
+                    <dt>Units in Stock</dt>
+                    <dd>{{ inventory_stats.units }}</dd>
+                </div>
+                <div>
+                    <dt>Inventory Cost Value</dt>
+                    <dd>{{ inventory_stats.stock_value_cents | cents }}</dd>
+                </div>
+                <div>
+                    <dt>Low-Stock Products</dt>
+                    <dd>{{ inventory_stats.low_stock_count }}</dd>
+                </div>
+            </dl>
+
+            {% if inventory_stats.low_stock_count %}
+            <div class="dashboard-stock-alert">
+                <strong>{{ inventory_stats.low_stock_count }} low on stock</strong>
+                {% if inventory_stats.low_stock %}
+                <ul>
+                    {% for product in inventory_stats.low_stock %}
+                    <li>
+                        <a href="{{ url_for('inventory.adjust', product_id=product.id) }}">{{ product.name }}</a>:
+                        {{ product.current_inventory }} left
+                        (reorder at {{ product.reorder_point }})
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                {% if inventory_stats.low_stock_count > inventory_stats.low_stock | length %}
+                <a href="{{ url_for('inventory.product_list', low=1) }}">See all low-stock items</a>
+                {% endif %}
             </div>
+            {% else %}
+            <p class="dashboard-stock-note">Nothing is below its reorder point.</p>
+            {% endif %}
 
-            <div class="dash-stat">
-                <div class="stat-label">Units in Stock</div>
-                <strong>
-                    {{ inventory_stats.units if inventory_stats else 0 }}
-                </strong>
-            </div>
+            {% if inventory_stats.sync_errors %}
+            <p class="dashboard-stock-note">
+                {{ inventory_stats.sync_errors }} channel
+                sync{{ 's' if inventory_stats.sync_errors != 1 }} failed.
+            </p>
+            {% endif %}
 
-            <div class="dash-stat">
-                <div class="stat-label">Inventory Cost Value</div>
-                <strong>
-                    {{ (inventory_stats.stock_value_cents | cents)
-                       if inventory_stats else "$0.00" }}
-                </strong>
-            </div>
+            {% else %}
+            <p>Inventory is not enabled for this business.</p>
+            {% endif %}
+        </section>
 
-            <div class="dash-stat">
-                <div class="stat-label">Low-Stock Products</div>
-                <strong>
-                    {{ inventory_stats.low_stock_count
-                       if inventory_stats else 0 }}
-                </strong>
-            </div>
-
-        </div>
-
-        <!-- Existing Inventory Module -->
-        <div class="overview-inventory">
-            <div class="module-cards">
-
-                {% for module, data in cards %}
-                    {% include module.card %}
-                {% endfor %}
-
-            </div>
-        </div>
+        <!-- Employees Card -->
+        <section class="dash-panel">
+            <h3><a href="{{ url_for('employees.index') }}">Employees</a></h3>
+            <dl class="dashboard-summary">
+                <div>
+                    <dt>Current Employees</dt>
+                    <dd>{{ employee_stats.current }}</dd>
+                </div>
+                <div>
+                    <dt>Former Employees</dt>
+                    <dd>{{ employee_stats.former }}</dd>
+                </div>
+                <div>
+                    <dt>Total Employees</dt>
+                    <dd>{{ employee_stats.total }}</dd>
+                </div>
+            </dl>
+        </section>
 
     </div>
 
