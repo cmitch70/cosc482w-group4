@@ -157,10 +157,12 @@ class InventoryRoutesTests(RoutesTestBase):
     def test_dashboard_shows_card_only_when_enabled(self):
         self.create()
         page = self.client.get("/").data
-        self.assertIn(b'class="module-card"', page)
+        # Checked by the card's own heading link, not by class="module-card":
+        # other modules register dashboard cards now and share that class.
+        self.assertIn(b">Inventory</a>", page)
         self.assertIn(b"1 low on stock", page)          # 0 in inventory <= reorder at 3
         self.act_as(2)                                  # the salon
-        self.assertNotIn(b'class="module-card"', self.client.get("/").data)
+        self.assertNotIn(b">Inventory</a>", self.client.get("/").data)
         self.assertEqual(self.client.get("/inventory/api/summary").status_code, 404)
 
 

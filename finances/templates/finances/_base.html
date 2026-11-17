@@ -1,0 +1,7 @@
+{# Base for finances pages; extends the shared layout. #}
+{% extends "_layout.html" %}
+
+{% block head %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ url_for('finances.static', filename='finances.css') }}">
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "finances/_base.html" %}
+{% block title %}Expenses{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="page-header fin-heading">
+    <div>
+      <h1 class="page-title">Expenses</h1>
+      <p class="page-subtitle">Money going out of the business.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('finances.expense_new') }}">Add expense</a>
+  </div>
+
+  {% if expenses %}
+    <table class="fin-table">
+      <thead>
+        <tr><th>Date</th><th>Category</th><th>Note</th><th class="num">Amount</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for expense in expenses %}
+          <tr>
+            <td>{{ expense.spent_at }}</td>
+            <td>{{ expense.category }}</td>
+            <td>{{ expense.note or "" }}</td>
+            <td class="num">{{ expense.amount_cents | cents }}</td>
+            <td class="actions">
+              {# POST only: a link would let crawlers delete rows. #}
+              <form method="post"
+                    action="{{ url_for('finances.expense_delete', expense_id=expense.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="link-button">Delete</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No expenses yet. <a href="{{ url_for('finances.expense_new') }}">Add the first one</a></p>
+  {% endif %}
+</div>
+{% endblock %}

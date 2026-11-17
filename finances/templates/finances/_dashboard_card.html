@@ -1,0 +1,47 @@
+{# Dashboard card. `data` = service.finances_summary().
+   Uses the dash-panel / dashboard-summary markup the dashboard styles. #}
+<section class="dash-panel">
+  <h3><a href="{{ url_for('finances.overview') }}">Finances</a></h3>
+  <dl class="dashboard-summary">
+    <div>
+      <dt>Sales this month</dt>
+      <dd>{{ data.sales_this_month_cents | cents }}</dd>
+    </div>
+    <div>
+      <dt>Expenses this month</dt>
+      <dd>{{ data.expenses_this_month_cents | cents }}</dd>
+    </div>
+    <div>
+      <dt>Profit this month</dt>
+      <dd>
+        {%- if data.profit_this_month_cents < 0 -%}
+          -{{ (-data.profit_this_month_cents) | cents }}
+        {%- else -%}
+          {{ data.profit_this_month_cents | cents }}
+        {%- endif -%}
+      </dd>
+    </div>
+    <div>
+      <dt>Sales recorded</dt>
+      <dd>{{ data.sale_count_this_month }}</dd>
+    </div>
+  </dl>
+
+  {% if data.sales_change_percent is not none %}
+  <p class="dashboard-stock-note">
+    Sales are {{ data.sales_change_percent | abs }}%
+    {{ 'up on' if data.sales_change_percent >= 0 else 'down from' }} last month.
+  </p>
+  {% endif %}
+
+  {% if data.top_items %}
+  <p class="dashboard-stock-note"><strong>Best sellers</strong></p>
+  <ul class="dashboard-stock-note">
+    {% for item in data.top_items %}
+    <li>{{ item.name }}: {{ item.units }} sold ({{ item.revenue_cents | cents }})</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="dashboard-stock-note">No sales recorded yet.</p>
+  {% endif %}
+</section>

@@ -1,0 +1,38 @@
+{% extends "finances/_base.html" %}
+{% block title %}Sales{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="page-header fin-heading">
+    <div>
+      <h1 class="page-title">Sales</h1>
+      <p class="page-subtitle">Every sale recorded for this business.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('finances.sale_new') }}">New sale</a>
+  </div>
+
+  {% if sales %}
+    <table class="fin-table">
+      <thead>
+        <tr><th>Date</th><th>Lines</th><th>Paid by</th><th>Note</th><th class="num">Total</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for sale in sales %}
+          <tr>
+            <td>{{ sale.sold_at }}</td>
+            <td>{{ sale.line_count }}</td>
+            <td>{{ sale.payment_method }}</td>
+            <td>{{ sale.note or "" }}</td>
+            <td class="num">{{ sale.total_cents | cents }}</td>
+            <td class="actions">
+              <a href="{{ url_for('finances.sale_detail', sale_id=sale.id) }}">View</a>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="empty">No sales yet. <a href="{{ url_for('finances.sale_new') }}">Record the first one</a></p>
+  {% endif %}
+</div>
+{% endblock %}
