@@ -390,9 +390,9 @@
 
         <!-- Inventory Card -->
         <section class="dash-panel overview-inventory">
+            {% if inventory_stats %}
             <h3><a href="{{ url_for('inventory.product_list') }}">Inventory</a></h3>
 
-            {% if inventory_stats %}
             <dl class="dashboard-summary">
                 <div>
                     <dt>Total Products</dt>
@@ -442,6 +442,8 @@
             {% endif %}
 
             {% else %}
+            {# No link here: /inventory/ 404s for a business with inventory off. #}
+            <h3>Inventory</h3>
             <p>Inventory is not enabled for this business.</p>
             {% endif %}
         </section>
@@ -464,6 +466,15 @@
                 </div>
             </dl>
         </section>
+
+        {# Cards supplied by modules through modules.py. Inventory and Employees
+           are written out by hand above, so only the remaining modules render
+           here; a new module gets a card without this file changing again. #}
+        {% for module, data in cards %}
+        {% if module.key not in ("inventory", "employees") %}
+        {% include module.card %}
+        {% endif %}
+        {% endfor %}
 
     </div>
 
