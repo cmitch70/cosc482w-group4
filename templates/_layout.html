@@ -58,9 +58,9 @@
                         </a>
                     </li>
                     <li class="sidebar-menu-item">
-                        <a href="{{ url_for('business') }}"
-                           class="sidebar-menu-link{% if current_endpoint == 'business' %} active{% endif %}"
-                           {% if current_endpoint == 'business' %}aria-current="page"{% endif %}>
+                        <a href="{{ url_for('business_profile.profile') }}"
+                           class="sidebar-menu-link{% if current_endpoint.startswith('business_profile.') %} active{% endif %}"
+                           {% if current_endpoint.startswith('business_profile.') %}aria-current="page"{% endif %}>
                             <i class="bi bi-building" aria-hidden="true"></i>
                             <span>Business Profile</span>
                         </a>
@@ -93,11 +93,50 @@
                 </button>
                 <span class="navbar-page-label">{{ self.title() }}</span>
             </div>
-            <div class="navbar-actions">
-                <button class="navbar-action-btn" aria-label="Toggle fullscreen" id="btn-fullscreen" type="button">
-                    <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
-                </button>
-            </div>
+           
+<div class="navbar-actions">
+    {% if available_locations %}
+    <form action="{{ url_for('business_profile.select_location') }}"
+          method="POST"
+          class="d-flex align-items-center gap-2 me-3">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="navbar-location" class="form-label mb-0">
+            Location:
+        </label>
+
+        <select id="navbar-location"
+                name="location_id"
+                class="form-select form-select-sm"
+                required>
+            <option value="" disabled
+                    {% if not active_location %}selected{% endif %}>
+                Select Location
+            </option>
+
+            {% for location in available_locations %}
+            <option value="{{ location['id'] }}"
+                    {% if active_location and active_location['id'] == location['id'] %}selected{% endif %}>
+                {{ location['name'] }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary btn-sm">
+            Switch
+        </button>
+    </form>
+    {% endif %}
+
+    <button class="navbar-action-btn"
+            aria-label="Toggle fullscreen"
+            id="btn-fullscreen"
+            type="button">
+        <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+    </button>
+</div>
+
         </header>
 
         <main class="content-area">
