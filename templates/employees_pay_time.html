@@ -1,0 +1,180 @@
+{% extends "_layout.html" %}
+{% block title %}Pay, Time & Leave{% endblock %}
+{% block content %}
+<div class="module-page employee-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Pay, Time &amp; Leave</h1>
+      <p class="page-subtitle">Compensation, attendance, time off, and availability for this location.</p>
+    </div>
+  </div>
+  <nav class="nav nav-tabs mb-4" aria-label="Employee sections">
+    <a class="nav-link" href="{{ url_for('employees.index') }}">Contact, Employment &amp; Onboarding</a>
+    <a class="nav-link active" aria-current="page" href="{{ url_for('employees.pay_time') }}">Pay, Time &amp; Leave</a>
+  </nav>
+
+  <section class="module-action-card mb-4">
+    <h2>Compensation &amp; Benefits</h2>
+    <div class="fin-toolbar">
+      {% set export_endpoint = 'employees.export_employee_table' %}
+      {% set import_endpoint = 'employees.import_employee_table' %}
+      {% set dataset = 'employees' %}
+      {% include "_data_transfer.html" %}
+    </div>
+    <div class="employee-table-wrapper">
+      <table class="table">
+        <thead><tr><th>Employee</th><th>Rate / Frequency</th><th>Bonus</th><th>Direct Deposit</th><th>Benefits</th><th>PTO / Sick</th><th>Remote Schedule</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        {% for employee in employees %}
+          <tr>
+            <td>{{ employee.name }}</td>
+            <td>{{ employee.hourly_rate_cents|cents }} · {{ employee.pay_frequency }}</td>
+            <td>{{ employee.bonus_cents|cents }}</td>
+            <td>{{ employee.direct_deposit_status or 'Not recorded' }}</td>
+            <td>{{ employee.benefit_enrollments or 'Not recorded' }}</td>
+            <td>{{ employee.pto_hours|round(2) }} / {{ employee.sick_hours|round(2) }} hours</td>
+            <td>{{ employee.remote_schedule or 'Not recorded' }}</td>
+            <td class="text-end">
+              <a class="table-icon-btn" href="{{ url_for('employees.edit', employee_id=employee.id) }}#employee-form"
+                 aria-label="Edit {{ employee.name }}" title="Edit employee">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </a>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="text-center">No current employees. Add an employee in the Contact, Employment &amp; Onboarding tab.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="module-action-card mb-4">
+    <h2>Add attendance entry</h2>
+    <div class="fin-toolbar">
+      {% set export_endpoint = 'employees.export_employee_table' %}
+      {% set import_endpoint = 'employees.import_employee_table' %}
+      {% set dataset = 'time' %}
+      {% include "_data_transfer.html" %}
+    </div>
+    <form method="post" action="{{ url_for('employees.time_add') }}" class="row g-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-3"><label class="form-label">Employee</label><select class="form-select" name="employee_id" required>
+        <option value="">Select</option>{% for employee in employees %}<option value="{{ employee.id }}">{{ employee.name }}</option>{% endfor %}
+      </select></div>
+      <div class="col-md-2"><label class="form-label">Work date</label><input class="form-control" type="date" name="work_date" required></div>
+      <div class="col-md-2"><label class="form-label">Clock in</label><input class="form-control" type="time" name="clock_in" required></div>
+      <div class="col-md-2"><label class="form-label">Clock out</label><input class="form-control" type="time" name="clock_out" required></div>
+      <div class="col-md-1"><label class="form-label">OT min</label><input class="form-control" type="number" min="0" max="1440" name="overtime_minutes" value="0"></div>
+      <div class="col-md-2"><label class="form-label">Project / task</label><input class="form-control" name="project" maxlength="200"></div>
+      <div class="col-12"><button class="btn btn-primary" type="submit" {% if not employees %}disabled{% endif %}>Add attendance</button></div>
+    </form>
+    <div class="employee-table-wrapper mt-4">
+      <table class="table">
+        <thead><tr><th>Date</th><th>Employee</th><th>Clock in–out</th><th>Overtime</th><th>Project / task</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        {% for entry in time_entries %}
+          <tr><td>{{ entry.work_date }}</td><td>{{ entry.employee_name }}</td><td>{{ entry.clock_in }}–{{ entry.clock_out }}</td><td>{{ entry.overtime_minutes }} min</td><td>{{ entry.project }}</td>
+            <td class="text-end">
+              <div class="table-action-group">
+              <details class="table-action-details"><summary class="table-icon-btn"
+                  aria-label="Edit attendance for {{ entry.employee_name }} on {{ entry.work_date }}" title="Edit attendance">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </summary>
+                <form method="post" action="{{ url_for('employees.time_edit', record_id=entry.id) }}" class="p-2">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <label class="form-label">Employee<select class="form-select" name="employee_id">
+                    {% for employee in all_employees %}<option value="{{ employee.id }}" {% if employee.id == entry.employee_id %}selected{% endif %}>{{ employee.name }}</option>{% endfor %}
+                  </select></label>
+                  <label class="form-label">Work date<input class="form-control" type="date" name="work_date" value="{{ entry.work_date }}" required></label>
+                  <label class="form-label">Clock in<input class="form-control" type="time" name="clock_in" value="{{ entry.clock_in }}" required></label>
+                  <label class="form-label">Clock out<input class="form-control" type="time" name="clock_out" value="{{ entry.clock_out }}" required></label>
+                  <label class="form-label">Overtime minutes<input class="form-control" type="number" min="0" max="1440" name="overtime_minutes" value="{{ entry.overtime_minutes }}"></label>
+                  <label class="form-label">Project / task<input class="form-control" name="project" value="{{ entry.project }}" maxlength="200"></label>
+                  <button class="btn btn-sm btn-primary" type="submit">Save</button>
+                </form>
+              </details>
+              <form class="table-action-form" method="post" action="{{ url_for('employees.time_delete', record_id=entry.id) }}" onsubmit="return confirm('Delete this attendance record?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="table-icon-btn table-icon-btn-danger" type="submit"
+                        aria-label="Delete attendance for {{ entry.employee_name }} on {{ entry.work_date }}" title="Delete attendance">
+                  <i class="bi bi-trash" aria-hidden="true"></i>
+                </button>
+              </form>
+              </div>
+            </td></tr>
+        {% else %}<tr><td colspan="6" class="text-center">No attendance entries recorded.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="module-action-card mb-4">
+    <h2>Leave &amp; Availability</h2>
+    <div class="fin-toolbar">
+      {% set export_endpoint = 'employees.export_employee_table' %}
+      {% set import_endpoint = 'employees.import_employee_table' %}
+      {% set dataset = 'leave' %}
+      {% include "_data_transfer.html" %}
+    </div>
+    <form method="post" action="{{ url_for('employees.leave_add') }}" class="row g-3">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="col-md-3"><label class="form-label">Employee</label><select class="form-select" name="employee_id" required>
+        <option value="">Select</option>{% for employee in employees %}<option value="{{ employee.id }}">{{ employee.name }}</option>{% endfor %}
+      </select></div>
+      <div class="col-md-2"><label class="form-label">Type</label><select class="form-select" name="leave_type">
+        {% for kind in ('PTO', 'Sick', 'Unpaid', 'Remote') %}<option value="{{ kind }}">{{ kind }}</option>{% endfor %}
+      </select></div>
+      <div class="col-md-2"><label class="form-label">Start</label><input class="form-control" type="date" name="start_date" required></div>
+      <div class="col-md-2"><label class="form-label">End</label><input class="form-control" type="date" name="end_date" required></div>
+      <div class="col-md-1"><label class="form-label">Hours</label><input class="form-control" type="number" name="hours" min="0" step="0.25" value="0"></div>
+      <div class="col-md-2"><label class="form-label">Status</label><select class="form-select" name="status">
+        {% for status in ('Booked', 'Requested', 'Approved') %}<option value="{{ status }}">{{ status }}</option>{% endfor %}
+      </select></div>
+      <div class="col-12"><button class="btn btn-primary" type="submit" {% if not employees %}disabled{% endif %}>Add leave / availability</button></div>
+    </form>
+    <div class="employee-table-wrapper mt-4">
+      <table class="table">
+        <thead><tr><th>Employee</th><th>Type</th><th>Date range</th><th>Hours</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+        <tbody>
+        {% for record in leave_records %}
+          <tr><td>{{ record.employee_name }}</td><td>{{ record.leave_type }}</td><td>{{ record.start_date }} to {{ record.end_date }}</td><td>{{ record.hours|round(2) }}</td><td>{{ record.status }}</td>
+            <td class="text-end">
+              <div class="table-action-group">
+              <details class="table-action-details"><summary class="table-icon-btn"
+                  aria-label="Edit leave record for {{ record.employee_name }}" title="Edit leave record">
+                <i class="bi bi-pencil" aria-hidden="true"></i>
+              </summary>
+                <form method="post" action="{{ url_for('employees.leave_edit', record_id=record.id) }}" class="p-2">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <label class="form-label">Employee<select class="form-select" name="employee_id">
+                    {% for employee in all_employees %}<option value="{{ employee.id }}" {% if employee.id == record.employee_id %}selected{% endif %}>{{ employee.name }}</option>{% endfor %}
+                  </select></label>
+                  <label class="form-label">Type<select class="form-select" name="leave_type">
+                    {% for kind in ('PTO', 'Sick', 'Unpaid', 'Remote') %}<option value="{{ kind }}" {% if kind == record.leave_type %}selected{% endif %}>{{ kind }}</option>{% endfor %}
+                  </select></label>
+                  <label class="form-label">Start<input class="form-control" type="date" name="start_date" value="{{ record.start_date }}" required></label>
+                  <label class="form-label">End<input class="form-control" type="date" name="end_date" value="{{ record.end_date }}" required></label>
+                  <label class="form-label">Hours<input class="form-control" type="number" name="hours" min="0" step="0.25" value="{{ record.hours }}"></label>
+                  <label class="form-label">Status<select class="form-select" name="status">
+                    {% for status in ('Booked', 'Requested', 'Approved') %}<option value="{{ status }}" {% if status == record.status %}selected{% endif %}>{{ status }}</option>{% endfor %}
+                  </select></label>
+                  <button class="btn btn-sm btn-primary" type="submit">Save</button>
+                </form>
+              </details>
+              <form class="table-action-form" method="post" action="{{ url_for('employees.leave_delete', record_id=record.id) }}" onsubmit="return confirm('Delete this leave record?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="table-icon-btn table-icon-btn-danger" type="submit"
+                        aria-label="Delete leave record for {{ record.employee_name }}" title="Delete leave record">
+                  <i class="bi bi-trash" aria-hidden="true"></i>
+                </button>
+              </form>
+              </div>
+            </td></tr>
+        {% else %}<tr><td colspan="6" class="text-center">No leave or availability records.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

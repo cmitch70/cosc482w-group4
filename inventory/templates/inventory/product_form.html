@@ -1,14 +1,25 @@
-{% extends "inventory/_base.html" %}
+{% extends "finances/_base.html" if finance_context else "inventory/_base.html" %}
 {% block title %}{{ 'Edit ' ~ product.name if product else 'New product' }}{% endblock %}
+
+{% block head %}
+	{{ super() }}
+	{% if finance_context %}
+	<link rel="stylesheet" href="{{ url_for('inventory.static', filename='inventory.css') }}">
+	{% endif %}
+{% endblock %}
 
 {% block content %}
 <div class="inv">
-	<p class="crumbs"><a href="{{ url_for('inventory.product_list') }}">Inventory</a> /</p>
+	<p class="crumbs"><a href="{{ cancel_url|default(url_for('inventory.product_list')) }}">Inventory</a> /</p>
 	<h2>{{ 'Edit ' ~ product.name if product else 'New product' }}</h2>
 
-	<form method="post" class="inv-form">
+	<form method="post" action="{{ form_action|default('') }}" class="inv-form" enctype="multipart/form-data">
 		{# CSRF token (required by Flask-WTF). #}
 		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		{% if product and product.image_filename %}
+		<img class="inv-product-image" src="{{ image_url|default(url_for('inventory.product_image', product_id=product.id)) }}"
+			 alt="{{ product.name }}">
+		{% endif %}
 		<label>SKU
 			{% if product %}
 			{# SKU is fixed once created: sales channels match listings by it. #}
@@ -21,6 +32,16 @@
 		<label>Name
 			<input name="name" value="{{ form.get('name', '') }}" required maxlength="200">
 		</label>
+		<label>Product image
+			<input name="image" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+			<small>JPG, PNG, GIF, or WEBP; up to 5 MB.</small>
+		</label>
+		{% if product and product.image_filename %}
+		<label class="check">
+			<input type="checkbox" name="remove_image" value="1">
+			Remove current image
+		</label>
+		{% endif %}
 		<div class="row">
 			<label>Price ($)
 				<input name="price" value="{{ form.get('price', '') }}" inputmode="decimal" placeholder="0.00">
@@ -32,6 +53,12 @@
 				<input name="reorder_point" type="number" min="0" step="1" value="{{ form.get('reorder_point', '0') }}">
 			</label>
 		</div>
+		{% for column in custom_columns %}
+		<label>{{ column.name }}
+			<input name="custom_{{ column.id }}" maxlength="1000"
+				   value="{{ form.get('custom_' ~ column.id, custom_values.get(column.id, '')) }}">
+		</label>
+		{% endfor %}
 		{% if product %}
 		<label class="check">
 			<input type="checkbox" name="is_active" value="1" {% if form.get('is_active') %}checked{% endif %}>
@@ -42,13 +69,13 @@
 		{% endif %}
 		<div class="form-actions">
 			<button type="submit" class="primary">{{ 'Save' if product else 'Create product' }}</button>
-			<a href="{{ url_for('inventory.product_list') }}">Cancel</a>
+			<a href="{{ cancel_url|default(url_for('inventory.product_list')) }}">Cancel</a>
 		</div>
 	</form>
 
 	{% if product and can_delete %}
 	{# Separate form: forms can't nest. #}
-	<form method="post" action="{{ url_for('inventory.product_delete', product_id=product.id) }}"
+	<form method="post" action="{{ delete_url|default(url_for('inventory.product_delete', product_id=product.id)) }}"
 	      class="inv-danger"
 	      data-confirm="Delete {{ product.name }} permanently? This cannot be undone."
 	      onsubmit="return confirm(this.dataset.confirm);">

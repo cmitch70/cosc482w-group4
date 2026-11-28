@@ -10,6 +10,22 @@
     margin: 0 auto;
 }
 
+.employee-page .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.employee-page .page-header > div {
+    min-width: 0;
+}
+
+.employee-page .page-header .employee-submit-btn {
+    flex-shrink: 0;
+    gap: 8px;
+}
+
 .employee-page * {
     box-sizing: border-box;
 }
@@ -235,22 +251,6 @@
     font-size: 12px;
 }
 
-.employee-details-link {
-    display: block;
-    margin-top: 5px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: #31644f;
-    font-size: 13px;
-    text-decoration: underline;
-    cursor: pointer;
-}
-
-.employee-details-link:hover {
-    color: #103827;
-}
-
 .employee-empty {
     text-align: center;
     padding: 24px;
@@ -397,6 +397,11 @@
 }
 
 @media (max-width: 600px) {
+    .employee-page .page-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
     .employee-stats,
     .employee-form-grid,
     .employee-detail-grid {
@@ -539,6 +544,35 @@
         </div>
     </section>
 
+    <section class="employee-detail-section">
+        <h4>Emergency Contact</h4>
+        <div class="employee-detail-grid">
+            <div class="employee-detail-item">
+                <span>Name &amp; relationship</span>
+                <strong>{{ employee['emergency_contact_name'] or 'Not recorded' }}{% if employee['emergency_contact_relationship'] %} · {{ employee['emergency_contact_relationship'] }}{% endif %}</strong>
+            </div>
+            <div class="employee-detail-item">
+                <span>Phone</span>
+                <strong>{{ employee['emergency_contact_phone'] or 'Not recorded' }}</strong>
+            </div>
+            <div class="employee-detail-item">
+                <span>Personal email</span>
+                <strong>{{ employee['personal_email'] or 'Not recorded' }}</strong>
+            </div>
+        </div>
+    </section>
+
+    <section class="employee-detail-section">
+        <h4>Legal &amp; Onboarding</h4>
+        <div class="employee-detail-grid">
+            <div class="employee-detail-item"><span>Signed contract reference</span><strong>{{ employee['signed_contract'] or 'Not recorded' }}</strong></div>
+            <div class="employee-detail-item"><span>Background authorization</span><strong>{{ 'Authorized' if employee['background_check_authorized'] else 'Not authorized' }}</strong></div>
+            <div class="employee-detail-item"><span>Required forms</span><strong>{{ employee['onboarding_forms'] or 'Not recorded' }}</strong></div>
+            <div class="employee-detail-item"><span>Equipment setup</span><strong>{{ employee['equipment_setup'] or 'Not recorded' }}</strong></div>
+            <div class="employee-detail-item"><span>Initial training</span><strong>{{ employee['initial_training'] or 'Not recorded' }}</strong></div>
+        </div>
+    </section>
+
     <!-- Home Address -->
 
     <section class="employee-detail-section">
@@ -677,14 +711,39 @@
     <!-- Page Header -->
 
     <div class="page-header">
-        <h1 class="page-title">Employee Management</h1>
-        <p class="page-subtitle">
-            Manage employee records and employment history.
-        </p>
+        <div>
+            <h1 class="page-title">
+                {% if show_form %}{{ 'Edit Employee' if editing else 'Add Employee' }}{% else %}Contact, Employment &amp; Onboarding{% endif %}
+            </h1>
+            <p class="page-subtitle">
+                {% if show_form %}
+                Enter the employee's profile and onboarding information.
+                {% else %}
+            Maintain contact, legal, employment, and onboarding records for this location.
+                {% endif %}
+            </p>
+        </div>
+        {% if not show_form %}
+        <a class="employee-submit-btn" href="{{ url_for('employees.add') }}">
+            <i class="bi bi-person-plus" aria-hidden="true"></i>
+            Add Employee
+        </a>
+        {% endif %}
     </div>
+    {% if not show_form %}
+    <nav class="nav nav-tabs mb-4" aria-label="Employee sections">
+        <a class="nav-link active" aria-current="page" href="{{ url_for('employees.index') }}">Contact, Employment &amp; Onboarding</a>
+        <a class="nav-link" href="{{ url_for('employees.pay_time') }}">Pay, Time &amp; Leave</a>
+    </nav>
+    {% set export_endpoint = 'employees.export_employee_table' %}
+    {% set import_endpoint = 'employees.import_employee_table' %}
+    {% set dataset = 'employees' %}
+    {% include "_data_transfer.html" %}
+    {% endif %}
 
     <!-- Statistics -->
 
+    {% if not show_form %}
     <div class="employee-stats">
 
         <div class="employee-stat">
@@ -705,9 +764,11 @@
         </div>
 
     </div>
+    {% endif %}
 
     <!-- Add or Edit Employee -->
 
+    {% if show_form %}
     <section class="employee-panel" id="employee-form">
 
         <h2>{{ 'Edit Employee' if editing else 'Add Employee' }}</h2>
@@ -724,7 +785,7 @@
                 <!-- Row 1 -->
 
                 <div class="employee-field">
-                    <label for="first_name">First Name</label>
+                    <label for="first_name">First Name <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="first_name"
                            name="first_name"
@@ -743,7 +804,7 @@
                 </div>
 
                 <div class="employee-field">
-                    <label for="last_name">Last Name</label>
+                    <label for="last_name">Last Name <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="last_name"
                            name="last_name"
@@ -755,7 +816,7 @@
                 <!-- Row 2 -->
 
                 <div class="employee-field">
-                    <label for="birth_date">Date of Birth</label>
+                    <label for="birth_date">Date of Birth <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="birth_date"
                            name="birth_date"
@@ -765,7 +826,7 @@
                 </div>
 
                 <div class="employee-field">
-                    <label for="phone">Phone Number</label>
+                    <label for="phone">Phone Number <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="phone"
                            name="phone"
@@ -779,7 +840,7 @@
                 </div>
 
                 <div class="employee-field">
-                    <label for="email">Email Address</label>
+                    <label for="email">Work Email Address <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="email"
                            name="email"
@@ -792,7 +853,7 @@
                 <!-- Row 3 -->
 
                 <div class="employee-field">
-                    <label for="position">Position</label>
+                    <label for="position">Position <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="position"
                            name="position"
@@ -802,7 +863,7 @@
                 </div>
 
                 <div class="employee-field">
-                    <label for="employment_type">Employment Type</label>
+                    <label for="employment_type">Employment Type <span class="required-mark" aria-hidden="true">*</span></label>
 
                     <select class="form-select"
                             id="employment_type"
@@ -824,7 +885,7 @@
                 </div>
 
                 <div class="employee-field">
-                    <label for="hourly_rate">Hourly Rate ($)</label>
+                    <label for="hourly_rate">Hourly Rate ($) <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="hourly_rate"
                            name="hourly_rate"
@@ -838,7 +899,7 @@
                 <!-- Row 4 -->
 
                 <div class="employee-field">
-                    <label for="hire_date">Hire Date</label>
+                    <label for="hire_date">Hire Date <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="hire_date"
                            name="hire_date"
@@ -848,7 +909,7 @@
                 </div>
 
                 <div class="employee-field">
-                    <label for="address_line1">Street Address</label>
+                    <label for="address_line1">Street Address <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="address_line1"
                            name="address_line1"
@@ -871,7 +932,7 @@
                 <!-- Row 5 -->
 
                 <div class="employee-field">
-                    <label for="city">City</label>
+                    <label for="city">City <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="city"
                            name="city"
@@ -881,7 +942,7 @@
                 </div>
 
                 <div class="employee-field">
-                    <label for="state">State</label>
+                    <label for="state">State <span class="required-mark" aria-hidden="true">*</span></label>
 
                     <select class="form-select"
                             id="state"
@@ -905,7 +966,7 @@
                 </div>
 
                 <div class="employee-field">
-                    <label for="zip_code">ZIP Code</label>
+                    <label for="zip_code">ZIP Code <span class="required-mark" aria-hidden="true">*</span></label>
                     <input class="form-control"
                            id="zip_code"
                            name="zip_code"
@@ -968,6 +1029,75 @@
 
             </div>
 
+            <h3 class="mt-4">Emergency, Legal &amp; Onboarding</h3>
+            <div class="employee-form-grid">
+                {% for key, label in [
+                    ('personal_email', 'Personal Email'),
+                    ('emergency_contact_name', 'Emergency Contact Name'),
+                    ('emergency_contact_phone', 'Emergency Contact Phone'),
+                    ('emergency_contact_relationship', 'Emergency Contact Relationship'),
+                    ('signed_contract', 'Signed Contract Reference'),
+                    ('job_description', 'Job Description'),
+                    ('tax_withholding', 'Tax Withholding Notes (do not enter SSN)'),
+                    ('onboarding_forms', 'Required Forms Status'),
+                    ('equipment_setup', 'Equipment Setup Status'),
+                    ('initial_training', 'Initial Training Status')
+                ] %}
+                <div class="employee-field">
+                    <label for="{{ key }}">{{ label }}</label>
+                    <textarea class="form-control" id="{{ key }}" name="{{ key }}" maxlength="2000" rows="2">{{ editing[key] if editing else '' }}</textarea>
+                </div>
+                {% endfor %}
+                <div class="employee-field">
+                    <label for="background_check_authorized">Background Check Authorization</label>
+                    <select class="form-select" id="background_check_authorized" name="background_check_authorized">
+                        <option value="" {% if not editing or not editing['background_check_authorized'] %}selected{% endif %}>Not authorized</option>
+                        <option value="1" {% if editing and editing['background_check_authorized'] %}selected{% endif %}>Authorized</option>
+                    </select>
+                </div>
+            </div>
+
+            <h3 class="mt-4">Compensation &amp; Benefits</h3>
+            <div class="employee-form-grid">
+                <div class="employee-field">
+                    <label for="pay_frequency">Pay Frequency</label>
+                    <select class="form-select" id="pay_frequency" name="pay_frequency">
+                        {% for frequency in ['Hourly', 'Weekly', 'Biweekly', 'Semimonthly', 'Monthly'] %}
+                        <option value="{{ frequency }}" {% if (editing['pay_frequency'] if editing else 'Hourly') == frequency %}selected{% endif %}>{{ frequency }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="employee-field">
+                    <label for="bonus">Bonus ($)</label>
+                    <input class="form-control" id="bonus" name="bonus" type="number" min="0" step="0.01"
+                           value="{{ '%.2f'|format(editing['bonus_cents'] / 100) if editing else '0.00' }}">
+                </div>
+                <div class="employee-field">
+                    <label for="direct_deposit_status">Direct Deposit Status (no bank details)</label>
+                    <input class="form-control" id="direct_deposit_status" name="direct_deposit_status" maxlength="2000"
+                           value="{{ editing['direct_deposit_status'] if editing else '' }}">
+                </div>
+                <div class="employee-field">
+                    <label for="benefit_enrollments">Benefits &amp; Plan References</label>
+                    <textarea class="form-control" id="benefit_enrollments" name="benefit_enrollments" maxlength="2000" rows="2">{{ editing['benefit_enrollments'] if editing else '' }}</textarea>
+                </div>
+                <div class="employee-field">
+                    <label for="pto_hours">PTO Balance (hours)</label>
+                    <input class="form-control" id="pto_hours" name="pto_hours" type="number" min="0" step="0.25"
+                           value="{{ editing['pto_hours'] if editing else 0 }}">
+                </div>
+                <div class="employee-field">
+                    <label for="sick_hours">Sick Leave Balance (hours)</label>
+                    <input class="form-control" id="sick_hours" name="sick_hours" type="number" min="0" step="0.25"
+                           value="{{ editing['sick_hours'] if editing else 0 }}">
+                </div>
+                <div class="employee-field">
+                    <label for="remote_schedule">Remote Work Schedule</label>
+                    <input class="form-control" id="remote_schedule" name="remote_schedule" maxlength="2000"
+                           value="{{ editing['remote_schedule'] if editing else '' }}">
+                </div>
+            </div>
+
             <!-- Edit Departure Notes -->
 
             {% if editing and not editing['active'] %}
@@ -992,22 +1122,20 @@
                     {{ 'Save Changes' if editing else 'Add Employee' }}
                 </button>
 
-                {% if editing %}
-
-                    <a class="employee-action-btn employee-action-neutral"
-                       href="{{ url_for('employees.index') }}">
-                        Cancel
-                    </a>
-
-                {% endif %}
+                <a class="employee-action-btn employee-action-neutral"
+                   href="{{ url_for('employees.index') }}">
+                    Cancel
+                </a>
 
             </div>
 
         </form>
     </section>
+    {% endif %}
 
     <!-- Current Employees -->
 
+    {% if not show_form %}
     <section class="employee-panel">
 
         <h2>Current Employees ({{ current_employees|length }})</h2>
@@ -1050,9 +1178,11 @@
                                 </span>
 
                                 <button type="button"
-                                        class="employee-details-link"
+                                        class="table-icon-btn"
+                                        aria-label="View {{ employee['name'] }} details"
+                                        title="View details"
                                         onclick="document.getElementById('details-{{ employee['id'] }}').showModal()">
-                                    View Details
+                                    <i class="bi bi-eye" aria-hidden="true"></i>
                                 </button>
                             </td>
 
@@ -1081,9 +1211,10 @@
                             <td>
                                 <div class="employee-actions">
 
-                                    <a class="employee-action-btn employee-action-edit"
-                                       href="{{ url_for('employees.edit', employee_id=employee['id']) }}#employee-form">
-                                        Edit
+                                    <a class="table-icon-btn"
+                                       href="{{ url_for('employees.edit', employee_id=employee['id']) }}#employee-form"
+                                       aria-label="Edit {{ employee['name'] }}" title="Edit employee">
+                                        <i class="bi bi-pencil" aria-hidden="true"></i>
                                     </a>
 
                                     <button type="button"
@@ -1249,9 +1380,11 @@
                                     </span>
 
                                     <button type="button"
-                                            class="employee-details-link"
+                                            class="table-icon-btn"
+                                            aria-label="View {{ employee['name'] }} details"
+                                            title="View details"
                                             onclick="document.getElementById('details-{{ employee['id'] }}').showModal()">
-                                        View Details
+                                            <i class="bi bi-eye" aria-hidden="true"></i>
                                     </button>
                                 </td>
 
@@ -1274,12 +1407,13 @@
                                 <td>
                                     <div class="employee-actions">
 
-                                        <a class="employee-action-btn employee-action-edit"
-                                           href="{{ url_for('employees.edit', employee_id=employee['id']) }}#employee-form">
-                                            Edit
+                                        <a class="table-icon-btn"
+                                           href="{{ url_for('employees.edit', employee_id=employee['id']) }}#employee-form"
+                                           aria-label="Edit {{ employee['name'] }}" title="Edit employee">
+                                            <i class="bi bi-pencil" aria-hidden="true"></i>
                                         </a>
 
-                                        <form method="POST"
+                                        <form class="table-action-form" method="POST"
                                               action="{{ url_for('employees.delete', employee_id=employee['id']) }}"
                                               onsubmit="return confirm('Permanently delete this former employee? This cannot be undone.');">
 
@@ -1287,9 +1421,9 @@
                                                    name="csrf_token"
                                                    value="{{ csrf_token() }}">
 
-                                            <button type="submit"
-                                                    class="employee-action-btn employee-action-danger">
-                                                Delete
+                                            <button type="submit" class="table-icon-btn table-icon-btn-danger"
+                                                    aria-label="Delete {{ employee['name'] }}" title="Delete employee">
+                                                <i class="bi bi-trash" aria-hidden="true"></i>
                                             </button>
 
                                         </form>
@@ -1326,6 +1460,7 @@
         {% endfor %}
 
     </section>
+    {% endif %}
 
 </div>
 

@@ -4,7 +4,7 @@ Recording a sale here also moves stock through inventory.service, so the two
 modules stay consistent. Enabled by finances.init_app(app).
 """
 
-from flask import Blueprint
+from flask import Blueprint, g, render_template
 
 from modules import Module, register_module
 
@@ -20,6 +20,12 @@ finances_bp = Blueprint(
     template_folder="templates",
     static_folder="static",
 )
+
+
+@finances_bp.before_request
+def require_business():
+    if g.business is None:
+        return render_template("no_business.html", module_name="Finances")
 
 
 def init_app(app):

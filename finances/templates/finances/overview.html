@@ -37,11 +37,21 @@
       <div class="fin-stat">
         <span class="fin-stat-label">Expenses this month</span>
         <strong>{{ summary.expenses_this_month_cents | cents }}</strong>
+        <span class="fin-trend muted">
+          Includes {{ summary.wage_expenses_this_month_cents | cents }} in wages
+          ({{ summary.hours_worked_this_month | round(2) }} hours)
+        </span>
       </div>
     </div>
     <div class="col-6 col-xl-3">
       <div class="fin-stat">
-        <span class="fin-stat-label">Profit this month</span>
+        <span class="fin-stat-label">Cost of sold inventory</span>
+        <strong>{{ summary.cost_of_goods_this_month_cents | cents }}</strong>
+      </div>
+    </div>
+    <div class="col-6 col-xl-3">
+      <div class="fin-stat">
+        <span class="fin-stat-label">Net income this month</span>
         <strong class="{{ 'fin-negative' if summary.profit_this_month_cents < 0 }}">
           {%- if summary.profit_this_month_cents < 0 -%}
             -{{ (-summary.profit_this_month_cents) | cents }}
@@ -49,42 +59,55 @@
             {{ summary.profit_this_month_cents | cents }}
           {%- endif -%}
         </strong>
-        <span class="fin-trend muted">Sales minus expenses</span>
+        <span class="fin-trend muted">Sales minus expenses and inventory cost</span>
       </div>
     </div>
   </div>
 
-  <div class="row g-4">
-    <div class="col-md-6 col-xl-4">
-      <section class="module-action-card">
-        <div class="module-action-icon"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i></div>
-        <h2>Sales</h2>
-        <p>Review your business sales information.</p>
-        <a class="btn btn-primary" href="{{ url_for('finances.sale_list') }}">Sales</a>
+  <div class="row g-4 fin-charts">
+    <div class="col-xl-8">
+      <section class="fin-panel fin-chart-panel">
+        <div class="fin-panel-head">
+          <div>
+            <h2>Income &amp; expenses</h2>
+            <p class="fin-chart-subtitle">Monthly sales compared with expenses, wages, and cost of sold inventory.</p>
+          </div>
+          <span class="fin-chart-period">Last 6 months</span>
+        </div>
+        <div id="finance-monthly-chart" role="img" aria-label="Monthly income and total expenses for the last six months"></div>
       </section>
     </div>
-    <div class="col-md-6 col-xl-4">
-      <section class="module-action-card">
-        <div class="module-action-icon"><i class="bi bi-bag-plus" aria-hidden="true"></i></div>
-        <h2>Record a sale</h2>
-        <p>Enter a sale and take the items out of stock.</p>
-        <a class="btn btn-primary" href="{{ url_for('finances.sale_new') }}">New sale</a>
+    <div class="col-xl-4">
+      <section class="fin-panel fin-chart-panel">
+        <div class="fin-panel-head">
+          <div>
+            <h2>Expenses by category</h2>
+            <p class="fin-chart-subtitle">This month</p>
+          </div>
+        </div>
+        <div id="finance-expenses-chart" role="img" aria-label="Expenses by category this month"></div>
       </section>
     </div>
-    <div class="col-md-6 col-xl-4">
-      <section class="module-action-card">
-        <div class="module-action-icon"><i class="bi bi-currency-dollar" aria-hidden="true"></i></div>
-        <h2>Pricing</h2>
-        <p>Manage pricing information for your business.</p>
-        <a class="btn btn-primary" href="{{ url_for('finances.pricing') }}">Pricing</a>
+    <div class="col-xl-7">
+      <section class="fin-panel fin-chart-panel">
+        <div class="fin-panel-head">
+          <div>
+            <h2>Best-selling products</h2>
+            <p class="fin-chart-subtitle">Units sold across recorded sales</p>
+          </div>
+        </div>
+        <div id="finance-products-chart" role="img" aria-label="Top products by units sold"></div>
       </section>
     </div>
-    <div class="col-md-6 col-xl-4">
-      <section class="module-action-card">
-        <div class="module-action-icon"><i class="bi bi-receipt" aria-hidden="true"></i></div>
-        <h2>Expenses</h2>
-        <p>Record what the business spends.</p>
-        <a class="btn btn-primary" href="{{ url_for('finances.expense_list') }}">Expenses</a>
+    <div class="col-xl-5">
+      <section class="fin-panel fin-chart-panel">
+        <div class="fin-panel-head">
+          <div>
+            <h2>Sales by payment method</h2>
+            <p class="fin-chart-subtitle">This month</p>
+          </div>
+        </div>
+        <div id="finance-payments-chart" role="img" aria-label="Sales by payment method this month"></div>
       </section>
     </div>
   </div>
@@ -98,7 +121,7 @@
         </div>
         {% if recent_sales %}
           <table class="fin-table">
-            <thead><tr><th>Date</th><th>Lines</th><th>Paid by</th><th class="num">Total</th></tr></thead>
+            <thead><tr><th>Date</th><th>Lines</th><th>Paid by</th><th class="num">Total</th><th></th></tr></thead>
             <tbody>
               {% for sale in recent_sales %}
                 <tr>
@@ -106,6 +129,22 @@
                   <td>{{ sale.line_count }}</td>
                   <td>{{ sale.payment_method }}</td>
                   <td class="num">{{ sale.total_cents | cents }}</td>
+                  <td class="actions">
+                    <div class="table-action-group">
+                    <a class="table-icon-btn" href="{{ url_for('finances.sale_edit', sale_id=sale.id) }}"
+                       aria-label="Edit sale" title="Edit sale">
+                      <i class="bi bi-pencil" aria-hidden="true"></i>
+                    </a>
+                    <form class="table-action-form" method="post" action="{{ url_for('finances.sale_delete', sale_id=sale.id) }}"
+                          onsubmit="return confirm('Delete this sale and return stocked items to inventory?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="table-icon-btn table-icon-btn-danger"
+                              aria-label="Delete sale" title="Delete sale">
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                    </div>
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -124,13 +163,33 @@
         </div>
         {% if recent_expenses %}
           <table class="fin-table">
-            <thead><tr><th>Date</th><th>Category</th><th class="num">Amount</th></tr></thead>
+            <thead><tr><th>Date</th><th>Category</th><th class="num">Amount</th><th></th></tr></thead>
             <tbody>
               {% for expense in recent_expenses %}
                 <tr>
                   <td>{{ expense.spent_at }}</td>
                   <td>{{ expense.category }}</td>
                   <td class="num">{{ expense.amount_cents | cents }}</td>
+                  <td class="actions">
+                    {% if expense.is_wage_expense %}
+                      <span class="fin-trend muted">Calculated from time records</span>
+                    {% else %}
+                    <div class="table-action-group">
+                    <a class="table-icon-btn" href="{{ url_for('finances.expense_edit', expense_id=expense.id) }}"
+                       aria-label="Edit expense" title="Edit expense">
+                      <i class="bi bi-pencil" aria-hidden="true"></i>
+                    </a>
+                    <form class="table-action-form" method="post" action="{{ url_for('finances.expense_delete', expense_id=expense.id) }}"
+                          onsubmit="return confirm('Are you sure you want to delete this expense?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="table-icon-btn table-icon-btn-danger"
+                              aria-label="Delete expense" title="Delete expense">
+                        <i class="bi bi-trash" aria-hidden="true"></i>
+                      </button>
+                    </form>
+                    </div>
+                    {% endif %}
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -142,4 +201,68 @@
     </div>
   </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+  {{ super() }}
+  <script src="{{ url_for('spark_assets', filename='libs/apexcharts/apexcharts.min.js') }}"></script>
+  <script>
+    const financeTrend = {{ summary.monthly_trend|tojson }};
+    const expenseBreakdown = {{ summary.expense_breakdown|tojson }};
+    const paymentBreakdown = {{ summary.payment_breakdown|tojson }};
+    const topProducts = {{ summary.top_items|tojson }};
+    const monthLabels = financeTrend.map(row => new Date(row.month + "T12:00:00").toLocaleString(undefined, { month: "short" }));
+    const currency = value => "$" + Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const chartColors = ["#3c8a55", "#a8d85c", "#e7b45b", "#6f8fcd", "#a579bd", "#df7c69"];
+
+    new ApexCharts(document.querySelector("#finance-monthly-chart"), {
+      chart: { type: "bar", height: 320, toolbar: { show: false }, fontFamily: "inherit" },
+      series: [
+        { name: "Income", data: financeTrend.map(row => row.sales_cents / 100) },
+        { name: "Expenses", data: financeTrend.map(row => row.total_expenses_cents / 100) }
+      ],
+      xaxis: { categories: monthLabels, axisBorder: { show: false }, axisTicks: { show: false } },
+      yaxis: { labels: { formatter: value => "$" + Number(value).toLocaleString() } },
+      plotOptions: { bar: { columnWidth: "45%", borderRadius: 4 } },
+      dataLabels: { enabled: false },
+      grid: { borderColor: "#edf0ed", strokeDashArray: 4 },
+      legend: { position: "top", horizontalAlign: "right" },
+      colors: ["#3c8a55", "#a8d85c"],
+      tooltip: { y: { formatter: currency } },
+      noData: { text: "Record sales or expenses to see monthly trends." }
+    }).render();
+
+    new ApexCharts(document.querySelector("#finance-expenses-chart"), {
+      chart: { type: "donut", height: 290, fontFamily: "inherit" },
+      series: expenseBreakdown.map(row => row.amount_cents / 100),
+      labels: expenseBreakdown.map(row => row.category),
+      colors: chartColors,
+      legend: { position: "bottom", fontSize: "12px" },
+      dataLabels: { enabled: false },
+      tooltip: { y: { formatter: currency } },
+      noData: { text: "No expenses recorded this month." }
+    }).render();
+
+    new ApexCharts(document.querySelector("#finance-products-chart"), {
+      chart: { type: "bar", height: 300, toolbar: { show: false }, fontFamily: "inherit" },
+      series: [{ name: "Units sold", data: topProducts.map(row => row.units) }],
+      xaxis: { categories: topProducts.map(row => row.name) },
+      plotOptions: { bar: { horizontal: true, borderRadius: 4, barHeight: "55%" } },
+      dataLabels: { enabled: true, formatter: value => value, style: { colors: ["#fff"] } },
+      colors: ["#3c8a55"],
+      grid: { borderColor: "#edf0ed", strokeDashArray: 4 },
+      noData: { text: "Record product sales to see best sellers." }
+    }).render();
+
+    new ApexCharts(document.querySelector("#finance-payments-chart"), {
+      chart: { type: "donut", height: 290, fontFamily: "inherit" },
+      series: paymentBreakdown.map(row => row.total_cents / 100),
+      labels: paymentBreakdown.map(row => row.payment_method),
+      colors: chartColors,
+      legend: { position: "bottom", fontSize: "12px" },
+      dataLabels: { enabled: false },
+      tooltip: { y: { formatter: currency } },
+      noData: { text: "No sales recorded this month." }
+    }).render();
+  </script>
 {% endblock %}

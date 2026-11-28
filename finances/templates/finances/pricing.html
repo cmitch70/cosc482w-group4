@@ -10,6 +10,18 @@
     </div>
   </div>
 
+  <div class="fin-toolbar">
+    <form method="get" class="fin-search-form">
+      <input class="fin-search" type="search" name="q" value="{{ search }}"
+             placeholder="Search pricing" aria-label="Search pricing">
+      <button class="btn" type="submit">Search</button>
+    </form>
+    {% set export_endpoint = 'finances.export_finance_table' %}
+    {% set import_endpoint = 'finances.import_finance_table' %}
+    {% set dataset = 'pricing' %}
+    {% include "_data_transfer.html" %}
+  </div>
+
   {% if products %}
     <form method="post" class="fin-form">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

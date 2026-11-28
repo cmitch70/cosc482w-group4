@@ -2,6 +2,64 @@
    rest of the app; the shared classes (.module-page, .module-action-card,
    .btn) come from static/css/style.css. */
 
+.finance-breadcrumbs {
+  margin: 0 auto 1.25rem;
+  padding: 0.45rem 0.6rem;
+  overflow-x: auto;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  background: var(--card-background);
+  box-shadow: var(--shadow-sm);
+}
+
+.finance-breadcrumbs ol {
+  display: flex;
+  align-items: center;
+  min-width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finance-breadcrumbs li {
+  display: flex;
+  align-items: center;
+}
+
+.finance-breadcrumbs li + li::before {
+  padding: 0 0.45rem;
+  color: #9aa8a0;
+  content: "/";
+}
+
+.finance-breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-md);
+  color: var(--brand-forest-medium);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.finance-breadcrumbs a:hover {
+  background: #f1f5f1;
+  color: var(--brand-forest-dark);
+}
+
+.finance-breadcrumbs a[aria-current="page"] {
+  background: var(--brand-forest-dark);
+  color: #fff;
+}
+
+.finance-breadcrumbs a:focus-visible {
+  outline: 2px solid var(--brand-forest-medium);
+  outline-offset: 2px;
+}
+
 .fin-heading {
   display: flex;
   align-items: flex-start;
@@ -12,6 +70,45 @@
 
 .fin-stats {
   margin-bottom: 1.5rem;
+}
+
+.fin-charts {
+  margin-bottom: 1.5rem;
+}
+
+.fin-chart-panel {
+  min-height: 100%;
+}
+
+.fin-chart-panel .fin-panel-head {
+  align-items: flex-start;
+  min-height: 2.5rem;
+}
+
+.fin-chart-panel .fin-panel-head h2 {
+  font-size: 1.05rem;
+}
+
+.fin-chart-subtitle {
+  margin: 0.3rem 0 0;
+  color: var(--text-muted-green);
+  font-size: 0.8rem;
+}
+
+.fin-chart-period {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: #f1f5f1;
+  color: var(--text-muted-green);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+#finance-monthly-chart,
+#finance-expenses-chart,
+#finance-products-chart,
+#finance-payments-chart {
+  min-height: 280px;
 }
 
 .fin-stat {
@@ -103,10 +200,105 @@
 .fin-table tfoot th { background: #fff; }
 .fin-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .fin-table .actions { white-space: nowrap; }
+.fin-table .actions > .table-action-group { display: flex; }
 .fin-table code { font-size: 0.9em; color: #444; }
 
 .fin-table a { color: var(--brand-forest-medium); }
 .fin-table a:hover { color: var(--brand-forest-dark); }
+
+.module-page .btn {
+  border-color: var(--brand-forest-medium);
+  background: var(--brand-forest-medium);
+  color: #fff;
+}
+
+.module-page .btn:hover {
+  border-color: var(--brand-forest-dark);
+  background: var(--brand-forest-dark);
+  color: #fff;
+}
+
+.fin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0 0 1rem;
+}
+
+.fin-search {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 220px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+}
+
+.fin-search-form {
+  display: flex;
+  flex: 1 1 340px;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.fin-search-form .btn {
+  flex: 0 0 auto;
+}
+
+.fin-stock-low {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radius-sm);
+  color: #7a5200;
+  background: #fff4cc;
+}
+
+.fin-stock-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radius-sm);
+  color: #9b1c1c;
+  background: #fee2e2;
+}
+
+.fin-data-transfer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.fin-data-transfer form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fin-data-transfer label {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  color: var(--text-muted-green);
+  font-size: 0.8rem;
+}
+
+.fin-data-transfer input,
+.fin-data-transfer select {
+  max-width: 220px;
+  padding: 0.45rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  color: var(--text-main);
+}
 
 .tag {
   display: inline-block;
@@ -201,4 +393,5 @@
 
 @media (max-width: 640px) {
   .fin-table { display: block; overflow-x: auto; }
+  .fin-chart-panel .fin-panel-head { gap: 0.75rem; }
 }

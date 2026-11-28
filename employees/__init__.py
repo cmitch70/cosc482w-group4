@@ -1,5 +1,5 @@
 from pathlib import Path
-from flask import Blueprint
+from flask import Blueprint, g, render_template
 from inventory.db import get_db
 
 employees_bp = Blueprint(
@@ -7,6 +7,12 @@ employees_bp = Blueprint(
     __name__,
     url_prefix="/employees"
 )
+
+
+@employees_bp.before_request
+def require_business():
+    if g.business is None:
+        return render_template("no_business.html", module_name="Employees")
 
 
 def init_app(app):
@@ -39,6 +45,24 @@ def init_app(app):
             "city": "TEXT NOT NULL DEFAULT ''",
             "state": "TEXT NOT NULL DEFAULT ''",
             "zip_code": "TEXT NOT NULL DEFAULT ''",
+            "personal_email": "TEXT NOT NULL DEFAULT ''",
+            "emergency_contact_name": "TEXT NOT NULL DEFAULT ''",
+            "emergency_contact_phone": "TEXT NOT NULL DEFAULT ''",
+            "emergency_contact_relationship": "TEXT NOT NULL DEFAULT ''",
+            "signed_contract": "TEXT NOT NULL DEFAULT ''",
+            "job_description": "TEXT NOT NULL DEFAULT ''",
+            "tax_withholding": "TEXT NOT NULL DEFAULT ''",
+            "background_check_authorized": "INTEGER NOT NULL DEFAULT 0",
+            "onboarding_forms": "TEXT NOT NULL DEFAULT ''",
+            "equipment_setup": "TEXT NOT NULL DEFAULT ''",
+            "initial_training": "TEXT NOT NULL DEFAULT ''",
+            "pay_frequency": "TEXT NOT NULL DEFAULT 'Hourly'",
+            "direct_deposit_status": "TEXT NOT NULL DEFAULT ''",
+            "benefit_enrollments": "TEXT NOT NULL DEFAULT ''",
+            "bonus_cents": "INTEGER NOT NULL DEFAULT 0",
+            "pto_hours": "REAL NOT NULL DEFAULT 0",
+            "sick_hours": "REAL NOT NULL DEFAULT 0",
+            "remote_schedule": "TEXT NOT NULL DEFAULT ''",
         }
 
         for column, definition in new_columns.items():

@@ -5,3 +5,46 @@
   {{ super() }}
   <link rel="stylesheet" href="{{ url_for('finances.static', filename='finances.css') }}">
 {% endblock %}
+
+{% block page_navigation %}
+  {% set endpoint = request.endpoint or '' %}
+  <nav class="finance-breadcrumbs" aria-label="Finance pages">
+    <ol>
+      <li>
+        <a href="{{ url_for('finances.overview') }}"
+           {% if endpoint == 'finances.overview' %}aria-current="page"{% endif %}>
+          <i class="bi bi-wallet2" aria-hidden="true"></i>
+          <span>Overview</span>
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('finances.sale_list') }}"
+           {% if endpoint in ('finances.sale_list', 'finances.sale_new', 'finances.sale_detail', 'finances.sale_edit') %}aria-current="page"{% endif %}>
+          <i class="bi bi-receipt" aria-hidden="true"></i>
+          <span>Sales</span>
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('finances.pricing') }}"
+           {% if endpoint == 'finances.pricing' %}aria-current="page"{% endif %}>
+          <i class="bi bi-currency-dollar" aria-hidden="true"></i>
+          <span>Pricing</span>
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('finances.expense_list') }}"
+           {% if endpoint in ('finances.expense_list', 'finances.expense_new', 'finances.expense_edit') %}aria-current="page"{% endif %}>
+          <i class="bi bi-credit-card" aria-hidden="true"></i>
+          <span>Expenses</span>
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('finances.inventory_list') }}"
+           {% if endpoint in ('finances.inventory_list', 'finances.inventory_edit', 'finances.inventory_image', 'finances.inventory_delete') %}aria-current="page"{% endif %}>
+          <i class="bi bi-box-seam" aria-hidden="true"></i>
+          <span>Inventory</span>
+        </a>
+      </li>
+    </ol>
+  </nav>
+{% endblock %}

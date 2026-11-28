@@ -6,12 +6,17 @@
   <div class="page-header">
     <div>
       <p class="crumbs"><a href="{{ url_for('finances.expense_list') }}">Expenses</a></p>
-      <h1 class="page-title">Add expense</h1>
+      <h1 class="page-title">{{ 'Edit expense' if expense else 'Add expense' }}</h1>
     </div>
   </div>
 
   <form method="post" class="fin-form fin-form-narrow">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <label>
+      Date
+      <input type="date" name="spent_on" required value="{{ form.get('spent_on', '') }}">
+    </label>
 
     <label>
       Category
@@ -35,7 +40,7 @@
     </label>
 
     <div class="fin-actions">
-      <button class="btn btn-primary" type="submit">Save expense</button>
+      <button class="btn btn-primary" type="submit">{{ 'Save changes' if expense else 'Save expense' }}</button>
       <a class="btn" href="{{ url_for('finances.expense_list') }}">Cancel</a>
     </div>
   </form>

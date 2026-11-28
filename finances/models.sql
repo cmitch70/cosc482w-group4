@@ -22,6 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_sales_business ON sales (business_id, sold_at);
 -- One line on a receipt.
 -- name and unit_price_cents are copied, not looked up: a receipt has to stay
 -- true to the moment of sale even after the product is renamed or repriced.
+-- unit_cost_cents captures inventory cost at the sale date for net income.
 -- product_id is NULL for a one-off line that isn't a stocked product.
 CREATE TABLE IF NOT EXISTS sale_items (
     id               INTEGER PRIMARY KEY,
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS sale_items (
     name             TEXT NOT NULL,
     quantity         INTEGER NOT NULL CHECK (quantity > 0),
     unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
+    unit_cost_cents  INTEGER NOT NULL DEFAULT 0 CHECK (unit_cost_cents >= 0),
     line_total_cents INTEGER NOT NULL CHECK (line_total_cents >= 0)
 );
 CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items (sale_id);

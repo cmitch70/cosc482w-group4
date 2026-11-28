@@ -1,0 +1,74 @@
+{% extends "finances/_base.html" %}
+{% block title %}Inventory{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Inventory</h1>
+      <p class="page-subtitle">Items available for sale at this location.</p>
+    </div>
+  </div>
+
+  <div class="fin-toolbar">
+    <form method="get" class="fin-search-form">
+      <input class="fin-search" type="search" name="q" value="{{ search }}"
+             placeholder="Search inventory" aria-label="Search inventory">
+      <button class="btn" type="submit">Search</button>
+    </form>
+    {% set export_endpoint = 'finances.export_finance_table' %}
+    {% set import_endpoint = 'finances.import_finance_table' %}
+    {% set dataset = 'inventory' %}
+    {% include "_data_transfer.html" %}
+  </div>
+
+  {% if products %}
+    <table class="fin-table">
+      <thead>
+        <tr><th>SKU</th><th>Name</th><th class="num">Price</th><th class="num">Cost</th>
+          <th class="num">Current stock</th><th class="num">Reorder point</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for product in products %}
+          <tr>
+            <td><code>{{ product.sku }}</code></td>
+            <td>{{ product.name }}</td>
+            <td class="num">{{ product.price_cents | cents }}</td>
+            <td class="num">{{ product.cost_cents | cents }}</td>
+            <td class="num">
+              <span class="{% if product.current_inventory == 0 %}fin-stock-empty{% elif product.current_inventory <= product.reorder_point %}fin-stock-low{% endif %}">
+                {{ product.current_inventory }}
+                {% if product.current_inventory == 0 %}<span>out of stock</span>
+                {% elif product.current_inventory <= product.reorder_point %}<span>low</span>{% endif %}
+              </span>
+            </td>
+            <td class="num">{{ product.reorder_point }}</td>
+            <td class="actions">
+              <div class="table-action-group">
+                <a class="table-icon-btn" href="{{ url_for('finances.inventory_edit', product_id=product.id) }}"
+                   aria-label="Edit {{ product.name }}" title="Edit item">
+                  <i class="bi bi-pencil" aria-hidden="true"></i>
+                </a>
+              {% if deletable[product.id] %}
+                <form class="table-action-form" method="post" action="{{ url_for('finances.inventory_delete', product_id=product.id) }}"
+                      onsubmit="return confirm('Delete {{ product.name }} permanently?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="table-icon-btn table-icon-btn-danger"
+                          aria-label="Delete {{ product.name }}" title="Delete item">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  </button>
+                </form>
+              {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% elif search %}
+    <p class="empty">No inventory items match that search.</p>
+  {% else %}
+    <p class="empty">No inventory items are available for this location.</p>
+  {% endif %}
+</div>
+{% endblock %}

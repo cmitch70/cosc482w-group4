@@ -22,7 +22,8 @@ class RoutesTestBase(unittest.TestCase):
                                "WTF_CSRF_ENABLED": self.csrf_enabled})
         self.client = self.app.test_client()
         db = connect(self.db_path)
-        with db:  # business 1 (Demo Shop, retail) is seeded by init_app
+        with db:
+            db.execute("INSERT INTO businesses (id, name, type) VALUES (1, 'Shop', 'retail')")
             db.execute("INSERT INTO businesses (id, name, type) VALUES (2, 'Salon', 'service')")
             db.execute("INSERT INTO businesses (id, name, type) VALUES (3, 'Other shop', 'retail')")
         db.close()
@@ -181,6 +182,29 @@ class CsrfTests(RoutesTestBase):
         r = self.client.post("/inventory/products/new",
                              data={"csrf_token": token, "sku": "X", "name": "X"})
         self.assertEqual(r.status_code, 302)
+
+
+class EmptyDatabaseStartupTests(unittest.TestCase):
+    def test_startup_creates_empty_tables_and_dashboard_loads(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp_dir:
+            db_path = os.path.join(temp_dir, "empty.db")
+            app = create_app({"TESTING": True, "DATABASE": db_path})
+            db = connect(db_path)
+            try:
+                tables = db.execute(
+                    "SELECT name FROM sqlite_master "
+                    "WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+                ).fetchall()
+                self.assertTrue(tables)
+                for (table_name,) in tables:
+                    count = db.execute(
+                        f'SELECT COUNT(*) FROM "{table_name}"'
+                    ).fetchone()[0]
+                    self.assertEqual(count, 0, f"{table_name} should be empty")
+            finally:
+                db.close()
+
+            self.assertEqual(app.test_client().get("/").status_code, 200)
 
 
 if __name__ == "__main__":

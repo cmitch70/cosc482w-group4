@@ -1,12 +1,14 @@
 
+from datetime import date
+
 from flask import (
     Response, current_app, flash, g,
     redirect, render_template, request, url_for
 )
 
 from . import dashboard_bp, service
-from modules import dashboard_cards
 from inventory.db import get_db
+from finances import service as finance_service
 
 
 def show_dashboard(ai_summary=None):
@@ -33,12 +35,14 @@ def show_dashboard(ai_summary=None):
 
     return render_template(
         "index.html",
-        cards=dashboard_cards(
-            current_app._get_current_object(), g.business
-        ),
-        report=service.load_report(),
         inventory_stats=inventory["summary"] if inventory else None,
         employee_stats=employee_stats,
+        finance_stats=(
+            finance_service.finances_summary(db, g.business["id"])
+            if g.business is not None else None
+        ),
+        business_name=g.business["name"] if g.business is not None else None,
+        dashboard_period=date.today().strftime("%B %Y"),
         ai_summary=ai_summary,
     )
 

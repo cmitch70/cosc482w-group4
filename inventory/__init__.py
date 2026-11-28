@@ -3,7 +3,7 @@
 Plan: design doc "Inventory Sync Module - Design". Enabled by inventory.init_app(app).
 """
 
-from flask import Blueprint, abort, g
+from flask import Blueprint, abort, g, request
 
 from modules import Module, register_module
 
@@ -34,8 +34,11 @@ def inventory_enabled(business):
 
 @inventory_bp.before_request
 def gate():
-    # 404, not 403, so a service business can't tell the module exists.
-    if not inventory_enabled(g.get("business")):
+    # Finance shares inventory styles even when the standalone module is hidden.
+    if (
+        request.endpoint != "inventory.static"
+        and not inventory_enabled(g.get("business"))
+    ):
         abort(404)
 
 
@@ -51,9 +54,6 @@ def init_app(app):
     with app.app_context():
         db = get_db()
         init_db(db)
-        if db.execute("SELECT COUNT(*) FROM businesses").fetchone()[0] == 0:
-            with db:  # seed one business so the stub login has someone to be
-                db.execute("INSERT INTO businesses (name, type) VALUES ('Demo Shop', 'retail')")
     app.register_blueprint(inventory_bp)
     register_module(app, Module(
         key="inventory",

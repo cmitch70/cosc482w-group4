@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="{{ url_for('spark_assets', filename='libs/bootstrap-icons/bootstrap-icons.css') }}">
     <link rel="stylesheet" href="{{ url_for('spark_assets', filename='css/main.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <title>{% block title %}{% endblock %} | Business Manager</title>
+    <title>{% block title %}{% endblock %} | VentureSuite</title>
     {% endblock %}
 </head>
 <body>
@@ -16,7 +16,7 @@
     <aside class="sidebar-wrapper" id="sidebar">
         <a href="{{ url_for('homepage') }}" class="sidebar-brand">
             <i class="bi bi-asterisk" aria-hidden="true"></i>
-            <span>Business Manager</span>
+            <span>VentureSuite</span>
         </a>
 
         <div class="flex-grow-1 overflow-y-auto">
@@ -75,7 +75,7 @@
             </div>
             <div class="sidebar-profile-info">
                 <div class="sidebar-profile-name">Business owner</div>
-                <div class="sidebar-profile-email">Business Manager</div>
+                <div class="sidebar-profile-email">VentureSuite</div>
             </div>
         </div>
     </aside>
@@ -94,9 +94,42 @@
                 <span class="navbar-page-label">{{ self.title() }}</span>
             </div>
             <div class="navbar-actions">
+                {% if business_locations %}
+                <form method="post" action="{{ url_for('switch_business') }}" class="location-switcher">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <label class="visually-hidden" for="active-location">Active location</label>
+                    <select id="active-location" name="business_id" onchange="this.form.submit()">
+                        {% for location in business_locations %}
+                        <option value="{{ location.id }}" {% if current_business and current_business.id == location.id %}selected{% endif %}>
+                            {{ location.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </form>
+                {% endif %}
                 <button class="navbar-action-btn" aria-label="Toggle fullscreen" id="btn-fullscreen" type="button">
                     <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
                 </button>
+                <details class="navbar-notifications">
+                    <summary class="navbar-action-btn" aria-label="Notifications">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                        {% if notifications %}<span class="notification-indicator" aria-hidden="true"></span>{% endif %}
+                    </summary>
+                    <section class="notification-panel" aria-label="Notifications">
+                        <h2>Notifications</h2>
+                        {% if notifications %}
+                        <ul class="nav-notification-list">
+                            {% for notification in notifications %}
+                            <li class="{% if notification.kind in ('stock-low', 'stock-empty') %}{{ notification.kind }}{% endif %}">
+                                {{ notification.message }}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        <p class="notification-empty">No notifications.</p>
+                        {% endif %}
+                    </section>
+                </details>
             </div>
         </header>
 
@@ -106,12 +139,13 @@
                 <div class="flash flash-{{ category }}" role="status">{{ message }}</div>
                 {% endfor %}
             {% endwith %}
+            {% block page_navigation %}{% endblock %}
             {% block content %}{% endblock %}
         </main>
 
         <footer class="footer-custom">
             <div class="footer-left">
-                <span class="footer-logo"><i class="bi bi-asterisk" aria-hidden="true"></i> Business Manager</span>
+                <span class="footer-logo"><i class="bi bi-asterisk" aria-hidden="true"></i> VentureSuite</span>
                 <span class="footer-separator">|</span>
                 <span class="footer-copy">Manage your business in one place.</span>
             </div>
@@ -120,5 +154,6 @@
 
     <script src="{{ url_for('spark_assets', filename='libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ url_for('spark_assets', filename='js/dashboard.js') }}"></script>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

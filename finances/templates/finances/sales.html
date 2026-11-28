@@ -11,6 +11,18 @@
     <a class="btn btn-primary" href="{{ url_for('finances.sale_new') }}">New sale</a>
   </div>
 
+  <div class="fin-toolbar">
+    <form method="get" class="fin-search-form">
+      <input class="fin-search" type="search" name="q" value="{{ search }}"
+             placeholder="Search sales" aria-label="Search sales">
+      <button class="btn" type="submit">Search</button>
+    </form>
+    {% set export_endpoint = 'finances.export_finance_table' %}
+    {% set import_endpoint = 'finances.import_finance_table' %}
+    {% set dataset = 'sales' %}
+    {% include "_data_transfer.html" %}
+  </div>
+
   {% if sales %}
     <table class="fin-table">
       <thead>
@@ -25,7 +37,24 @@
             <td>{{ sale.note or "" }}</td>
             <td class="num">{{ sale.total_cents | cents }}</td>
             <td class="actions">
-              <a href="{{ url_for('finances.sale_detail', sale_id=sale.id) }}">View</a>
+              <div class="table-action-group">
+                <a class="table-icon-btn" href="{{ url_for('finances.sale_detail', sale_id=sale.id) }}"
+                   aria-label="View sale" title="View sale">
+                  <i class="bi bi-eye" aria-hidden="true"></i>
+                </a>
+                <a class="table-icon-btn" href="{{ url_for('finances.sale_edit', sale_id=sale.id) }}"
+                   aria-label="Edit sale" title="Edit sale">
+                  <i class="bi bi-pencil" aria-hidden="true"></i>
+                </a>
+                <form class="table-action-form" method="post" action="{{ url_for('finances.sale_delete', sale_id=sale.id) }}"
+                    onsubmit="return confirm('Delete this sale and return stocked items to inventory?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="table-icon-btn table-icon-btn-danger"
+                          aria-label="Delete sale" title="Delete sale">
+                    <i class="bi bi-trash" aria-hidden="true"></i>
+                  </button>
+                </form>
+              </div>
             </td>
           </tr>
         {% endfor %}

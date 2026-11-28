@@ -1,0 +1,34 @@
+{% extends "finances/_base.html" %}
+{% block title %}Edit sale{% endblock %}
+
+{% block content %}
+<div class="module-page">
+  <div class="page-header">
+    <div>
+      <p class="crumbs"><a href="{{ url_for('finances.sale_detail', sale_id=sale.id) }}">Sale #{{ sale.id }}</a></p>
+      <h1 class="page-title">Edit sale details</h1>
+      <p class="page-subtitle">Receipt items and totals are preserved; update the date and payment details here.</p>
+    </div>
+  </div>
+  <form method="post" class="fin-form fin-form-narrow">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Date
+      <input type="date" name="sold_on" required value="{{ form.get('sold_on', '') }}">
+    </label>
+    <label>Paid by
+      <select name="payment_method">
+        {% for method in payment_methods %}
+        <option value="{{ method }}" {% if form.get('payment_method') == method %}selected{% endif %}>{{ method|title }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Note
+      <input name="note" maxlength="200" value="{{ form.get('note', '') }}">
+    </label>
+    <div class="fin-actions">
+      <button class="btn btn-primary" type="submit">Save changes</button>
+      <a class="btn" href="{{ url_for('finances.sale_detail', sale_id=sale.id) }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

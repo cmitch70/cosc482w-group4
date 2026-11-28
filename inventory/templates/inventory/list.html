@@ -3,45 +3,97 @@
 
 {% block content %}
 <div class="inv">
-	<div class="inv-heading">
-		<h2>Inventory</h2>
-		<a class="inv-button primary" href="{{ url_for('inventory.product_new') }}">New product</a>
-	</div>
+    <div class="inv-heading">
+        <h2>Inventory</h2>
+        <a class="inv-button primary" href="{{ url_for('inventory.product_new') }}">New product</a>
+    </div>
 
-	{# GET keeps filters in the URL (bookmarkable). #}
-	<form method="get" class="inv-toolbar">
-		<input type="search" name="q" value="{{ q }}" placeholder="Search SKU or name" aria-label="Search">
-		<label><input type="checkbox" name="low" value="1" {% if low %}checked{% endif %}> Low stock only</label>
-		<label><input type="checkbox" name="archived" value="1" {% if archived %}checked{% endif %}> Show archived</label>
-		<button type="submit">Filter</button>
-	</form>
+    <div class="inv-toolbar">
+        <a class="table-transfer-btn" href="{{ url_for('inventory.product_export') }}">
+            <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>
+            Export CSV / get template
+        </a>
+        <form method="post" action="{{ url_for('inventory.product_import') }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="inventory-csv">Import inventory CSV</label>
+            <input id="inventory-csv" type="file" name="csv_file" accept=".csv" required>
+            <button class="table-transfer-btn" type="submit">
+                <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+                Import
+            </button>
+        </form>
+    </div>
+    <p class="hint">Imports require the exact column names and order from the exported CSV. Import is all-or-nothing.</p>
 
-	{% if products %}
-	<table class="inv-table">
-		<thead>
-			<tr><th>SKU</th><th>Name</th><th class="num">Price</th><th class="num">Current inventory</th><th class="num">Reorder at</th><th></th></tr>
-		</thead>
-		<tbody>
-		{% for p in products %}
-			<tr class="{% if p.current_inventory <= p.reorder_point %}low{% endif %} {% if not p.is_active %}archived{% endif %}">
-				<td><code>{{ p.sku }}</code></td>
-				<td>{{ p.name }}{% if not p.is_active %} <span class="tag">archived</span>{% endif %}</td>
-				<td class="num">{{ p.price_cents | cents }}</td>
-				<td class="num">{{ p.current_inventory }}{% if p.current_inventory <= p.reorder_point %} <span class="tag warn">low</span>{% endif %}</td>
-				<td class="num">{{ p.reorder_point }}</td>
-				<td class="actions">
-					<a href="{{ url_for('inventory.adjust', product_id=p.id) }}">Adjust</a>
-					<a href="{{ url_for('inventory.history', product_id=p.id) }}">History</a>
-					<a href="{{ url_for('inventory.product_edit', product_id=p.id) }}">Edit</a>
-				</td>
-			</tr>
-		{% endfor %}
-		</tbody>
-	</table>
-	{% elif q or low %}
-	<p class="empty">No products match that filter.</p>
-	{% else %}
-	<p class="empty">No products yet. <a href="{{ url_for('inventory.product_new') }}">Add</a></p>
-	{% endif %}
+    {# GET keeps filters in the URL (bookmarkable). #}
+    <form method="get" class="inv-toolbar">
+        <input type="search" name="q" value="{{ q }}" placeholder="Search SKU or name" aria-label="Search">
+        <label><input type="checkbox" name="low" value="1" {% if low %}checked{% endif %}> Low stock only</label>
+        <label><input type="checkbox" name="archived" value="1" {% if archived %}checked{% endif %}> Show archived</label>
+        <button type="submit">Filter</button>
+    </form>
+
+    <details class="inv-columns">
+        <summary>Manage extra columns</summary>
+        <form method="post" action="{{ url_for('inventory.custom_column_add') }}" class="inv-toolbar">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label for="custom-column-name">Add a custom column</label>
+            <input id="custom-column-name" name="name" maxlength="50" required>
+            <button type="submit">Add column</button>
+        </form>
+        {% for column in custom_columns %}
+        <form method="post" action="{{ url_for('inventory.custom_column_delete', column_id=column.id) }}"
+              class="inv-column-remove" onsubmit="return confirm('Remove the {{ column.name }} column and all its values?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <span>{{ column.name }}</span>
+            <button type="submit">Delete column</button>
+        </form>
+        {% endfor %}
+        <p class="hint">Core inventory columns cannot be removed.</p>
+    </details>
+
+    {% if products %}
+    <table class="inv-table">
+        <thead>
+            <tr><th>SKU</th><th>Name</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Current inventory</th><th class="num">Reorder at</th>
+                {% for column in custom_columns %}<th>{{ column.name }}</th>{% endfor %}<th></th></tr>
+        </thead>
+        <tbody>
+        {% for p in products %}
+            <tr class="{% if p.current_inventory <= p.reorder_point %}low{% endif %} {% if p.current_inventory == 0 %}empty-stock{% endif %} {% if not p.is_active %}archived{% endif %}">
+                <td><code>{{ p.sku }}</code></td>
+                <td>{{ p.name }}{% if not p.is_active %} <span class="tag">archived</span>{% endif %}</td>
+                <td class="num">{{ p.price_cents | cents }}</td>
+                <td class="num">{{ p.cost_cents | cents }}</td>
+                <td class="num">{{ p.current_inventory }}{% if p.current_inventory == 0 %} <span class="tag danger">out of stock</span>{% elif p.current_inventory <= p.reorder_point %} <span class="tag warn">low</span>{% endif %}</td>
+                <td class="num">{{ p.reorder_point }}</td>
+                {% for column in custom_columns %}<td>{{ custom_values.get(p.id, {}).get(column.id, '') }}</td>{% endfor %}
+                <td class="actions">
+                    <a href="{{ url_for('inventory.adjust', product_id=p.id) }}">Adjust</a>
+                    <a href="{{ url_for('inventory.history', product_id=p.id) }}">History</a>
+                    <a class="table-icon-btn" href="{{ url_for('inventory.product_edit', product_id=p.id) }}"
+                       aria-label="Edit {{ p.name }}" title="Edit item">
+                        <i class="bi bi-pencil" aria-hidden="true"></i>
+                    </a>
+                    {% if deletable[p.id] %}
+                    <form class="table-action-form" method="post" action="{{ url_for('inventory.product_delete', product_id=p.id) }}"
+                          onsubmit="return confirm('Are you sure you want to permanently delete {{ p.name }}?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="table-icon-btn table-icon-btn-danger" type="submit"
+                                aria-label="Delete {{ p.name }}" title="Delete item">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                    {% else %}<span title="Items with stock history must be archived">Archive via Edit</span>{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% elif q or low %}
+    <p class="empty">No products match that filter.</p>
+    {% else %}
+    <p class="empty">No products yet. <a href="{{ url_for('inventory.product_new') }}">Add</a></p>
+    {% endif %}
 </div>
 {% endblock %}

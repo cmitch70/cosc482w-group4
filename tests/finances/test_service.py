@@ -1,12 +1,14 @@
 """Finances service unit tests. Run: python -m unittest discover -s tests -t ."""
 
 import unittest
+from datetime import date
 
 from finances.db import init_db as init_finances
 from finances.service import (
     FinanceError, InsufficientStock, create_expense, delete_expense,
-    finances_summary, list_expenses, list_sales, percent_change, record_sale,
-    sale_lines, update_prices,
+    delete_sale, finances_summary, list_expenses, list_finance_expenses,
+    list_sales, percent_change,
+    import_sales_rows, record_sale, sale_lines, update_expense, update_prices,
 )
 from inventory.db import connect, init_db as init_inventory
 
@@ -149,6 +151,66 @@ class SaleTests(unittest.TestCase):
         self.assertEqual(len(list_sales(self.db, 1)), 1)
         self.assertEqual(len(list_sales(self.db, 2)), 0)
 
+    def test_imported_sales_are_atomic_and_reduce_shared_stock(self):
+        rows = [{
+            "sale_ref": "R-1", "sold_at": "2026-03-01 12:00:00",
+            "payment_method": "cash", "note": "Import", "sku": "MUG-01",
+            "item_name": "Mug", "quantity": "2", "unit_price": "5.00",
+            "unit_cost": "2.00",
+        }]
+        self.assertEqual(import_sales_rows(self.db, 1, rows), 1)
+        self.assertEqual(self.stock(), 3)
+        self.assertEqual(list_sales(self.db, 1, search="Mug")[0]["total_cents"], 1000)
+
+        rows.append(dict(rows[0], sale_ref="R-2", quantity="99"))
+        with self.assertRaises(InsufficientStock):
+            import_sales_rows(self.db, 1, rows)
+        self.assertEqual(self.stock(), 3)
+        self.assertEqual(self.count("sales"), 1)
+
+    def test_sale_date_is_saved_and_deleting_sale_returns_stock(self):
+        sale_id = record_sale(self.db, 1, self.form(
+            line_product=["10"], line_qty=["2"], sold_on="2025-03-14"))
+        row = self.db.execute(
+            "SELECT sold_at FROM sales WHERE id=?", (sale_id,)
+        ).fetchone()
+        self.assertEqual(row["sold_at"][:10], "2025-03-14")
+        delete_sale(self.db, 1, sale_id)
+        self.assertEqual(self.stock(), 5)
+        self.assertEqual(self.count("sales"), 0)
+        self.assertEqual(self.count("stock_movements"), 2)
+
+    def test_inventory_cost_is_snapshotted_into_net_income(self):
+        with self.db:
+            self.db.execute("UPDATE products SET cost_cents=200 WHERE id=10")
+        record_sale(self.db, 1, self.form(
+            line_product=["10"], line_qty=["2"]))
+        summary = finances_summary(self.db, 1)
+        self.assertEqual(summary["cost_of_goods_this_month_cents"], 400)
+        self.assertEqual(summary["profit_this_month_cents"], 600)
+
+    def test_finance_summary_includes_chart_breakdowns(self):
+        record_sale(self.db, 1, self.form(
+            line_product=["10"], line_qty=["2"], payment_method="card"))
+        create_expense(self.db, 1, FakeForm({
+            "category": "Rent", "amount": "12.50",
+        }))
+
+        summary = finances_summary(self.db, 1)
+
+        self.assertEqual(summary["expense_breakdown"], [
+            {"category": "Rent", "amount_cents": 1250},
+        ])
+        self.assertEqual(summary["payment_breakdown"], [
+            {"payment_method": "card", "total_cents": 1000},
+        ])
+        self.assertEqual(summary["top_items"][0]["units"], 2)
+        self.assertEqual(summary["top_items"][0]["share_percent"], 100)
+        self.assertEqual(
+            summary["monthly_trend"][-1]["total_expenses_cents"], 1250
+        )
+        self.assertIsNone(summary["profit_change_percent"])
+
 
 class ExpenseTests(unittest.TestCase):
     def setUp(self):
@@ -165,6 +227,7 @@ class ExpenseTests(unittest.TestCase):
         create_expense(self.db, 1, FakeForm({"category": "Rent", "amount": "450.75"}))
         row = list_expenses(self.db, 1)[0]
         self.assertEqual((row["category"], row["amount_cents"]), ("Rent", 45075))
+        self.assertEqual(len(list_expenses(self.db, 1, search="450.75")), 1)
 
     def test_expense_needs_a_category(self):
         with self.assertRaises(FinanceError):
@@ -186,6 +249,21 @@ class ExpenseTests(unittest.TestCase):
         self.assertEqual(len(list_expenses(self.db, 1)), 1)
         self.assertEqual(delete_expense(self.db, 1, expense_id), "Rent")
         self.assertEqual(len(list_expenses(self.db, 1)), 0)
+
+    def test_expense_date_and_edit_are_persisted(self):
+        expense_id = create_expense(self.db, 1, FakeForm({
+            "category": "Rent", "amount": "10", "spent_on": "2025-02-01",
+        }))
+        update_expense(self.db, 1, expense_id, FakeForm({
+            "category": "Utilities", "amount": "12.50",
+            "spent_on": "2025-02-02", "note": "Power",
+        }))
+        row = self.db.execute(
+            "SELECT * FROM expenses WHERE id=?", (expense_id,)
+        ).fetchone()
+        self.assertEqual(row["spent_at"][:10], "2025-02-02")
+        self.assertEqual((row["category"], row["amount_cents"], row["note"]),
+                         ("Utilities", 1250, "Power"))
 
 
 class PricingAndSummaryTests(unittest.TestCase):
@@ -228,7 +306,8 @@ class PricingAndSummaryTests(unittest.TestCase):
         summary = finances_summary(self.db, 1)
         self.assertEqual(summary["sales_this_month_cents"], 1000)
         self.assertEqual(summary["expenses_this_month_cents"], 400)
-        self.assertEqual(summary["profit_this_month_cents"], 600)
+        self.assertEqual(summary["cost_of_goods_this_month_cents"], 400)
+        self.assertEqual(summary["profit_this_month_cents"], 200)
         self.assertEqual(summary["sale_count_this_month"], 1)
         self.assertEqual(summary["top_items"][0]["name"], "Mug")
         self.assertEqual(summary["top_items"][0]["units"], 2)
@@ -239,6 +318,50 @@ class PricingAndSummaryTests(unittest.TestCase):
         self.assertEqual(summary["profit_this_month_cents"], 0)
         self.assertIsNone(summary["sales_change_percent"])
         self.assertEqual(summary["top_items"], [])
+
+    def test_running_wage_cost_uses_clocked_hours_at_current_rate(self):
+        self.db.executescript(
+            "CREATE TABLE employees ("
+            "id INTEGER PRIMARY KEY, business_id INTEGER, hourly_rate_cents INTEGER);"
+            "CREATE TABLE employee_time_entries ("
+            "id INTEGER PRIMARY KEY, business_id INTEGER, employee_id INTEGER, "
+            "work_date TEXT, clock_in TEXT, clock_out TEXT, overtime_minutes INTEGER);"
+        )
+        today = date.today().isoformat()
+        with self.db:
+            self.db.execute(
+                "INSERT INTO employees (id, business_id, hourly_rate_cents) "
+                "VALUES (1, 1, 2000)"
+            )
+            self.db.execute(
+                "INSERT INTO employee_time_entries "
+                "(business_id, employee_id, work_date, clock_in, clock_out, overtime_minutes) "
+                "VALUES (1, 1, ?, '09:00', '17:30', 60)",
+                (today,),
+            )
+            self.db.execute(
+                "INSERT INTO expenses (business_id, category, amount_cents, spent_at) "
+                "VALUES (1, 'Rent', 300, ?)",
+                (today,),
+            )
+
+        summary = finances_summary(self.db, 1)
+        wage_row = next(
+            row for row in list_finance_expenses(self.db, 1)
+            if row["category"] == "Wages"
+        )
+
+        self.assertEqual(summary["wage_expenses_this_month_cents"], 17000)
+        self.assertEqual(summary["hours_worked_this_month"], 8.5)
+        self.assertEqual(summary["expenses_this_month_cents"], 17300)
+        self.assertEqual(summary["profit_this_month_cents"], -17300)
+        self.assertIn(
+            {"category": "Wages", "amount_cents": 17000},
+            summary["expense_breakdown"],
+        )
+        self.assertEqual(summary["monthly_trend"][-1]["wages_cents"], 17000)
+        self.assertEqual(wage_row["amount_cents"], 17000)
+        self.assertTrue(wage_row["is_wage_expense"])
 
 
 if __name__ == "__main__":

@@ -20,7 +20,7 @@
     flex-wrap: wrap;
 }
 
-.inv-button, .inv button {
+.inv-button, .inv button:not(.table-icon-btn):not(.table-transfer-btn) {
     display: inline-block;
     padding: 8px 14px;
     margin: 0;
@@ -46,6 +46,9 @@
     margin: 12px 0 16px;
 }
 .inv-toolbar input[type="search"] { flex: 1 1 220px; padding: 8px; }
+.inv a.table-transfer-btn { color: #101820; text-decoration: none; }
+.inv a.table-transfer-btn:hover { color: #0b3022; }
+.inv a.table-icon-btn { color: #0b3022; }
 
 .inv-table {
     width: 100%;
@@ -63,9 +66,21 @@
 .inv-table th { background: #f4f6f5; font-size: 0.9em; }
 .inv-table .num { text-align: right; font-variant-numeric: tabular-nums; }
 .inv-table tr.low td { background: var(--sys-orange-bg); }
+.inv-table tr.empty-stock td { background: #fee2e2; }
 .inv-table tr.archived td { color: #888; }
 .inv-table .actions { white-space: nowrap; }
 .inv-table .actions a { margin-left: 8px; }
+.inv-table .actions form { display: inline; margin: 0 0 0 8px; }
+.inv-table .actions .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--brand-forest-medium);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.inv-table .actions .link-button:hover { color: var(--brand-forest-dark); }
 .inv-table .up { color: #1a7f37; }
 .inv-table .down { color: #b3261e; }
 
@@ -77,6 +92,7 @@
     background: #ddd;
 }
 .tag.warn { background: #f0b429; }
+.tag.danger { background: #dc2626; color: white; }
 
 .inv-form {
     background: white;
@@ -97,6 +113,7 @@
 }
 .inv-form input[readonly] { background: #f0f0f0; }
 .inv-form small, .inv .hint { color: #666; }
+.inv-product-image { display: block; width: min(240px, 100%); max-height: 240px; object-fit: contain; margin: 0 0 1rem; }
 .inv-form .row { display: flex; gap: 12px; flex-wrap: wrap; }
 .inv-form .row label { flex: 1 1 140px; }
 .inv-form label.check { display: flex; gap: 8px; align-items: baseline; }
@@ -104,6 +121,8 @@
 .form-actions { display: flex; gap: 16px; align-items: center; }
 
 .inv .empty { color: #666; padding: 24px 0; }
+.inv-columns { margin: 1rem 0; padding: 0.8rem; border: 1px solid var(--border-light); background: white; }
+.inv-column-remove { display: flex; justify-content: space-between; align-items: center; margin: 0.5rem 0; }
 
 
 @media (max-width: 640px) {

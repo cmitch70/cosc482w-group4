@@ -12,7 +12,12 @@
       <dd>{{ data.expenses_this_month_cents | cents }}</dd>
     </div>
     <div>
-      <dt>Profit this month</dt>
+      <dt>Running cost (wages)</dt>
+      <dd>{{ data.wage_expenses_this_month_cents | cents }}</dd>
+      <small>{{ data.hours_worked_this_month | round(2) }} hours recorded</small>
+    </div>
+    <div>
+      <dt>Net income this month</dt>
       <dd>
         {%- if data.profit_this_month_cents < 0 -%}
           -{{ (-data.profit_this_month_cents) | cents }}

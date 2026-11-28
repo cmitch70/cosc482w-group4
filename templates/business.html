@@ -1,59 +1,81 @@
 {% extends "_layout.html" %}
-{% block title %}Business Profile{% endblock %}
-
-{% block head %}
-	{{ super() }}
-{% endblock %}
+{% block title %}Business locations{% endblock %}
 
 {% block content %}
 <div class="module-page">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Business Profile</h1>
-            <p class="page-subtitle">Keep your business details and records organized.</p>
+            <h1 class="page-title">Business locations</h1>
+            <p class="page-subtitle">Each location has its own inventory, finances, and employees.</p>
         </div>
     </div>
+
+    <section class="module-action-card mb-4">
+        <h2 class="h5">Add a location</h2>
+        <form method="post" action="{{ url_for('create_business_location') }}" class="row g-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-4"><label class="form-label" for="new-name">Location name</label>
+                <input class="form-control" id="new-name" name="name" maxlength="200" required></div>
+            <div class="col-md-3"><label class="form-label" for="new-type">Business type</label>
+                <select class="form-select" id="new-type" name="type">
+                    {% for type in ('retail', 'service', 'sales', 'market', 'ecommerce', 'wholesale', 'hybrid') %}
+                    <option value="{{ type }}">{{ type|title }}</option>
+                    {% endfor %}
+                </select></div>
+            <div class="col-md-5"><label class="form-label" for="new-address">Address</label>
+                <input class="form-control" id="new-address" name="address" maxlength="300"></div>
+            <div class="col-md-4"><label class="form-label" for="new-phone">Phone</label>
+                <input class="form-control" id="new-phone" name="phone" maxlength="50"></div>
+            <div class="col-md-4"><label class="form-label" for="new-email">Email</label>
+                <input class="form-control" id="new-email" name="email" type="email" maxlength="200"></div>
+            <div class="col-12"><button class="btn btn-primary" type="submit">Add location</button></div>
+        </form>
+    </section>
+
     <div class="row g-4">
-        <div class="col-md-6 col-xl-4">
+        {% for location in businesses %}
+        <div class="col-12">
             <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-building" aria-hidden="true"></i></div>
-                <h2>Business Information</h2>
-                <p>Review your business profile and core details.</p>
-                <button class="btn btn-primary" type="button">Business Information</button>
+                <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+                    <div>
+                        <h2 class="h5 mb-1">{{ location.name }}</h2>
+                        <span class="text-muted">{{ location.type|title }}{% if current_business and current_business.id == location.id %} · Current location{% endif %}</span>
+                    </div>
+                    {% if not current_business or current_business.id != location.id %}
+                    <form method="post" action="{{ url_for('switch_business') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="business_id" value="{{ location.id }}">
+                        <button class="btn btn-outline-primary" type="submit">Switch to location</button>
+                    </form>
+                    {% endif %}
+                </div>
+                <form method="post" action="{{ url_for('update_business_location', business_id=location.id) }}" class="row g-3"
+                      onsubmit="return confirm('Save changes to this business location?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-3"><label class="form-label">Location name</label><input class="form-control" name="name" value="{{ location.name }}" maxlength="200" required></div>
+                    <div class="col-md-2"><label class="form-label">Type</label>
+                        <select class="form-select" name="type">
+                            {% for type in ('retail', 'service', 'sales', 'market', 'ecommerce', 'wholesale', 'hybrid') %}
+                            <option value="{{ type }}" {% if location.type == type %}selected{% endif %}>{{ type|title }}</option>
+                            {% endfor %}
+                        </select></div>
+                    <div class="col-md-3"><label class="form-label">Address</label><input class="form-control" name="address" value="{{ location.address }}" maxlength="300"></div>
+                    <div class="col-md-2"><label class="form-label">Phone</label><input class="form-control" name="phone" value="{{ location.phone }}" maxlength="50"></div>
+                    <div class="col-md-2"><label class="form-label">Email</label><input class="form-control" name="email" value="{{ location.email }}" type="email" maxlength="200"></div>
+                    <div class="col-12 d-flex justify-content-end gap-2">
+                        <button class="btn btn-primary" type="submit">Save changes</button>
+                    </div>
+                </form>
+                <form method="post" action="{{ url_for('delete_business_location', business_id=location.id) }}"
+                      class="mt-3 text-end" onsubmit="return confirm('Delete this location and all of its records? This cannot be undone.');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button class="btn btn-outline-danger" type="submit">Delete location</button>
+                </form>
             </section>
         </div>
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-geo-alt" aria-hidden="true"></i></div>
-                <h2>Store Locations</h2>
-                <p>Keep track of the locations associated with your business.</p>
-                <button class="btn btn-primary" type="button">Store Locations</button>
-            </section>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-tags" aria-hidden="true"></i></div>
-                <h2>Business Type</h2>
-                <p>View the business category used by your workspace.</p>
-                <button class="btn btn-primary" type="button">Business Type</button>
-            </section>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i></div>
-                <h2>Import Records</h2>
-                <p>Bring business data into your workspace.</p>
-                <button class="btn btn-primary" type="button">Import CSV</button>
-            </section>
-        </div>
-        <div class="col-md-6 col-xl-4">
-            <section class="module-action-card">
-                <div class="module-action-icon"><i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i></div>
-                <h2>Export Records</h2>
-                <p>Prepare your business information for export.</p>
-                <button class="btn btn-primary" type="button">Export CSV</button>
-            </section>
-        </div>
+        {% else %}
+        <div class="col-12"><section class="module-action-card"><p class="mb-0">No business locations yet. Add one above to get started.</p></section></div>
+        {% endfor %}
     </div>
 </div>
 {% endblock %}

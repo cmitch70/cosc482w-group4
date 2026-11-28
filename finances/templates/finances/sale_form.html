@@ -56,6 +56,10 @@
 
     <div class="fin-form-row">
       <label>
+        Sale date
+        <input type="date" name="sold_on" value="{{ form.get('sold_on', '') }}">
+      </label>
+      <label>
         Paid by
         <select name="payment_method">
           {% for method in payment_methods %}

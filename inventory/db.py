@@ -24,6 +24,20 @@ def init_db(conn):
     """Create any missing tables. Safe to call on every start-up."""
     _migrate(conn)
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    product_columns = {
+        row[1] for row in conn.execute("PRAGMA table_info(products)")
+    }
+    if "image_filename" not in product_columns:
+        conn.execute("ALTER TABLE products ADD COLUMN image_filename TEXT")
+    business_columns = {
+        row[1] for row in conn.execute("PRAGMA table_info(businesses)")
+    }
+    for column in ("address", "phone", "email"):
+        if column not in business_columns:
+            conn.execute(
+                f"ALTER TABLE businesses ADD COLUMN {column} TEXT NOT NULL DEFAULT ''"
+            )
+    conn.commit()
 
 
 def _migrate(conn):

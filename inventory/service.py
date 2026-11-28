@@ -1,6 +1,8 @@
 """Business logic for stock. Every stock change in the app goes through here."""
 
 import sqlite3
+import csv
+import io
 from decimal import Decimal, InvalidOperation
 
 REASONS = {"receive", "sale", "adjust", "count", "return", "import"}
@@ -159,8 +161,18 @@ def list_products(db, business_id, search="", low_only=False, include_archived=F
         sql += " AND is_active = 1"
     if search:
         # Parameterised to prevent SQL injection.
-        sql += " AND (sku LIKE ? OR name LIKE ?)"
-        params += [f"%{search}%", f"%{search}%"]
+        sql += (
+            " AND (sku LIKE ? OR name LIKE ? "
+            "OR printf('%.2f', price_cents / 100.0) LIKE ? "
+            "OR printf('%.2f', cost_cents / 100.0) LIKE ? "
+            "OR CAST(current_inventory AS TEXT) LIKE ? "
+            "OR CAST(reorder_point AS TEXT) LIKE ? OR EXISTS ("
+            "SELECT 1 FROM product_custom_values v "
+            "JOIN inventory_custom_columns c ON c.id=v.column_id "
+            "WHERE v.product_id=products.id AND c.business_id=? AND v.value LIKE ?))"
+        )
+        pattern = f"%{search}%"
+        params += [pattern, pattern, pattern, pattern, pattern, pattern, business_id, pattern]
     if low_only:
         sql += " AND current_inventory <= reorder_point"
     sql += " ORDER BY name COLLATE NOCASE"
@@ -204,6 +216,13 @@ def update_product(db, business_id, product_id, form):
     (changes only via apply_movement)."""
     fields = _product_fields(form)
     is_active = 1 if form.get("is_active") else 0
+    columns = custom_columns(db, business_id)
+    custom = {
+        column["id"]: (form.get(f"custom_{column['id']}") or "").strip()
+        for column in columns
+    }
+    if any(len(value) > 1000 for value in custom.values()):
+        raise InventoryError("Custom values must be 1,000 characters or less.")
     with db:
         db.execute(
             "UPDATE products SET name = ?, price_cents = ?, cost_cents = ?, reorder_point = ?, "
@@ -211,6 +230,13 @@ def update_product(db, business_id, product_id, form):
             (fields["name"], fields["price_cents"], fields["cost_cents"],
              fields["reorder_point"], is_active, product_id, business_id),
         )
+        for column_id, value in custom.items():
+            db.execute(
+                "INSERT INTO product_custom_values (product_id, column_id, value) "
+                "VALUES (?, ?, ?) ON CONFLICT(product_id, column_id) "
+                "DO UPDATE SET value=excluded.value",
+                (product_id, column_id, value),
+            )
 
 
 def has_history(db, product_id):
@@ -254,6 +280,149 @@ def product_to_form(product):
         "reorder_point": str(product["reorder_point"]),
         "is_active": product["is_active"],
     }
+
+
+def custom_columns(db, business_id):
+    return db.execute(
+        "SELECT id, name FROM inventory_custom_columns "
+        "WHERE business_id=? ORDER BY id",
+        (business_id,),
+    ).fetchall()
+
+
+def product_custom_values(db, business_id, product_id):
+    rows = db.execute(
+        "SELECT c.id, v.value FROM inventory_custom_columns c "
+        "LEFT JOIN product_custom_values v "
+        "ON v.column_id=c.id AND v.product_id=? "
+        "WHERE c.business_id=? ORDER BY c.id",
+        (product_id, business_id),
+    ).fetchall()
+    return {row["id"]: row["value"] or "" for row in rows}
+
+
+def save_custom_values(db, business_id, product_id, form):
+    columns = custom_columns(db, business_id)
+    if get_product(db, business_id, product_id) is None:
+        raise ProductNotFound(f"product {product_id} not found")
+    with db:
+        for column in columns:
+            value = (form.get(f"custom_{column['id']}") or "").strip()
+            if len(value) > 1000:
+                raise InventoryError(f"{column['name']} must be 1,000 characters or less.")
+            db.execute(
+                "INSERT INTO product_custom_values (product_id, column_id, value) "
+                "VALUES (?, ?, ?) ON CONFLICT(product_id, column_id) "
+                "DO UPDATE SET value=excluded.value",
+                (product_id, column["id"], value),
+            )
+
+
+def add_custom_column(db, business_id, name):
+    name = _required(name, "Column name")
+    reserved = {"sku", "name", "price", "cost", "current_inventory", "reorder_point"}
+    if len(name) > 50 or name.casefold() in reserved:
+        raise InventoryError("Use a unique custom column name up to 50 characters.")
+    if db.execute(
+        "SELECT 1 FROM inventory_custom_columns "
+        "WHERE business_id=? AND name=? COLLATE NOCASE",
+        (business_id, name),
+    ).fetchone():
+        raise InventoryError("That custom column already exists.")
+    try:
+        with db:
+            db.execute(
+                "INSERT INTO inventory_custom_columns (business_id, name) VALUES (?, ?)",
+                (business_id, name),
+            )
+    except sqlite3.IntegrityError:
+        raise InventoryError("That custom column already exists.") from None
+
+
+def delete_custom_column(db, business_id, column_id):
+    column = db.execute(
+        "SELECT id, name FROM inventory_custom_columns WHERE id=? AND business_id=?",
+        (column_id, business_id),
+    ).fetchone()
+    if column is None:
+        raise InventoryError("Custom column not found.")
+    with db:
+        db.execute("DELETE FROM product_custom_values WHERE column_id=?", (column_id,))
+        db.execute(
+            "DELETE FROM inventory_custom_columns WHERE id=? AND business_id=?",
+            (column_id, business_id),
+        )
+    return column["name"]
+
+
+CSV_CORE_HEADERS = ("sku", "name", "price", "cost", "current_inventory", "reorder_point")
+
+
+def inventory_csv_headers(db, business_id):
+    return [*CSV_CORE_HEADERS, *(row["name"] for row in custom_columns(db, business_id))]
+
+
+def import_products_csv(db, business_id, raw):
+    try:
+        text = raw.decode("utf-8-sig")
+        reader = csv.DictReader(io.StringIO(text))
+        headers = reader.fieldnames or []
+        expected = inventory_csv_headers(db, business_id)
+        if headers != expected:
+            raise InventoryError(
+                "CSV columns must match this exact order: " + ", ".join(expected)
+            )
+        rows = []
+        for row in reader:
+            if None in row or any(value is None for value in row.values()):
+                raise InventoryError("Every CSV row must have exactly the expected columns.")
+            if not any((value or "").strip() for value in row.values()):
+                continue
+            if len(rows) >= 500:
+                raise InventoryError("A CSV import can contain at most 500 products.")
+            rows.append(row)
+    except (UnicodeDecodeError, csv.Error):
+        raise InventoryError("Upload a valid UTF-8 CSV file.") from None
+    if not rows:
+        raise InventoryError("The CSV has no product rows.")
+
+    prepared = []
+    seen_skus = set()
+    columns = custom_columns(db, business_id)
+    for row_number, row in enumerate(rows, start=2):
+        sku = normalise_sku(row["sku"])
+        if sku in seen_skus:
+            raise InventoryError(f"CSV row {row_number}: duplicate SKU {sku!r}.")
+        seen_skus.add(sku)
+        fields = _product_fields(row)
+        quantity = parse_int(row["current_inventory"], "Current inventory", minimum=0)
+        custom = {column["id"]: (row[column["name"]] or "").strip() for column in columns}
+        if any(len(value) > 1000 for value in custom.values()):
+            raise InventoryError(f"CSV row {row_number}: custom values must be 1,000 characters or less.")
+        prepared.append((sku, fields, quantity, custom))
+
+    try:
+        with db:
+            for sku, fields, quantity, custom in prepared:
+                cursor = db.execute(
+                    "INSERT INTO products "
+                    "(business_id, sku, name, price_cents, cost_cents, reorder_point) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (business_id, sku, fields["name"], fields["price_cents"],
+                     fields["cost_cents"], fields["reorder_point"]),
+                )
+                product_id = cursor.lastrowid
+                if quantity:
+                    _write_movement(db, business_id, product_id, quantity, "import", "csv", None)
+                for column_id, value in custom.items():
+                    db.execute(
+                        "INSERT INTO product_custom_values (product_id, column_id, value) "
+                        "VALUES (?, ?, ?)",
+                        (product_id, column_id, value),
+                    )
+    except sqlite3.IntegrityError:
+        raise InventoryError("A product SKU already exists at this location; no rows were imported.") from None
+    return len(prepared)
 
 
 ADJUST_MODES = ("receive", "adjust", "count")

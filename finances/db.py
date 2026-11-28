@@ -13,3 +13,12 @@ SCHEMA_PATH = Path(__file__).with_name("models.sql")
 def init_db(conn):
     """Create any missing tables. Safe to call on every start-up."""
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    columns = {
+        row[1] for row in conn.execute("PRAGMA table_info(sale_items)")
+    }
+    if "unit_cost_cents" not in columns:
+        conn.execute(
+            "ALTER TABLE sale_items ADD COLUMN unit_cost_cents "
+            "INTEGER NOT NULL DEFAULT 0 CHECK (unit_cost_cents >= 0)"
+        )
+    conn.commit()

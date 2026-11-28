@@ -6,15 +6,15 @@
 -- Timestamps: UTC TEXT, 'YYYY-MM-DD HH:MM:SS'.
 
 
--- !
--- businesses is a placeholder. The real `businesses` table belongs to the
--- teammates who create login/accounts; this stub only exists so foreign keys for
--- feature gating, so when the team implements it this will hook in seamlessly. (gsingh's area) ***Keep the column names in sync***
+-- One business location. All location-owned feature tables reference its id.
 CREATE TABLE IF NOT EXISTS businesses (
   id                 INTEGER PRIMARY KEY,
   name               TEXT    NOT NULL,
   type               TEXT    NOT NULL DEFAULT 'retail',
-  inventory_override INTEGER            -- NULL = follow type, 1 = force on, 0 = force off
+  inventory_override INTEGER,           -- NULL = follow type, 1 = force on, 0 = force off
+  address            TEXT    NOT NULL DEFAULT '',
+  phone              TEXT    NOT NULL DEFAULT '',
+  email              TEXT    NOT NULL DEFAULT ''
 );
 
 -- One sellable item (or variant).
@@ -27,9 +27,24 @@ CREATE TABLE IF NOT EXISTS products (
   cost_cents    INTEGER NOT NULL DEFAULT 0 CHECK (cost_cents >= 0),
   current_inventory INTEGER NOT NULL DEFAULT 0 CHECK (current_inventory >= 0),
   reorder_point INTEGER NOT NULL DEFAULT 0 CHECK (reorder_point >= 0),
+  image_filename TEXT,
   is_active     INTEGER NOT NULL DEFAULT 1,
   updated_at    TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE (business_id, sku)
+);
+
+-- Custom fields are location-specific and do not alter the core product schema.
+CREATE TABLE IF NOT EXISTS inventory_custom_columns (
+  id          INTEGER PRIMARY KEY,
+  business_id INTEGER NOT NULL REFERENCES businesses(id),
+  name        TEXT NOT NULL,
+  UNIQUE (business_id, name)
+);
+CREATE TABLE IF NOT EXISTS product_custom_values (
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  column_id  INTEGER NOT NULL REFERENCES inventory_custom_columns(id),
+  value      TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (product_id, column_id)
 );
 
 -- Append-only ledger: one row per stock change. No UPDATE or DELETE.

@@ -6,4 +6,5 @@ __pycache__
 # local database and other per-machine data
 instance/
 .env
+/config/.env
 .venv/

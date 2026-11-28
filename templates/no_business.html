@@ -1,0 +1,22 @@
+{% extends "_layout.html" %}
+{% block title %}{{ module_name }}{% endblock %}
+
+{% block content %}
+<div class="module-page">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{{ module_name }}</h1>
+            <p class="page-subtitle">A business profile is needed to use this page.</p>
+        </div>
+    </div>
+    <section class="module-action-card">
+        <h2>No business profile is configured</h2>
+        <p>
+            The database is empty, so {{ module_name|lower }} records cannot be
+            displayed or changed yet. Configure a business profile, then reload
+            this page.
+        </p>
+        <a class="btn btn-primary" href="{{ url_for('homepage') }}">Back to dashboard</a>
+    </section>
+</div>
+{% endblock %}

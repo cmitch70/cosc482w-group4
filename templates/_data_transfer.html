@@ -1,0 +1,68 @@
+<div class="fin-data-transfer" aria-label="Import or export table data">
+  <button class="table-transfer-btn" type="button" data-bs-toggle="modal"
+          data-bs-target="#transfer-export-{{ dataset }}">
+    <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>
+    Export
+  </button>
+  <div class="modal fade" id="transfer-export-{{ dataset }}" tabindex="-1"
+       aria-labelledby="transfer-export-title-{{ dataset }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form method="get" action="{{ url_for(export_endpoint, dataset=dataset) }}">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="transfer-export-title-{{ dataset }}">Export table data</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label" for="transfer-export-format-{{ dataset }}">Choose a format</label>
+            <select class="form-select" id="transfer-export-format-{{ dataset }}" name="format">
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+              <option value="xlsx">Excel (.xlsx)</option>
+            </select>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button class="btn btn-success" type="submit" data-bs-dismiss="modal">Confirm export</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <button class="table-transfer-btn" type="button" data-bs-toggle="modal"
+          data-bs-target="#transfer-import-{{ dataset }}">
+    <i class="bi bi-file-earmark-arrow-up" aria-hidden="true"></i>
+    Import
+  </button>
+  <div class="modal fade" id="transfer-import-{{ dataset }}" tabindex="-1"
+       aria-labelledby="transfer-import-title-{{ dataset }}" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <form method="post" action="{{ url_for(import_endpoint, dataset=dataset) }}"
+              enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="transfer-import-title-{{ dataset }}">Import table data</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label" for="transfer-import-format-{{ dataset }}">Choose a format</label>
+            <select class="form-select mb-3" id="transfer-import-format-{{ dataset }}" name="format">
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+              <option value="xlsx">Excel (.xlsx)</option>
+            </select>
+            <label class="form-label" for="transfer-import-file-{{ dataset }}">Choose a file</label>
+            <input class="form-control" id="transfer-import-file-{{ dataset }}" type="file"
+                   name="file" accept=".csv,.json,.xlsx" required>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button class="btn btn-success" type="submit" data-bs-dismiss="modal">Confirm import</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
