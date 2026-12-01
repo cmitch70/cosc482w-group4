@@ -21,4 +21,7 @@ def init_db(conn):
             "ALTER TABLE sale_items ADD COLUMN unit_cost_cents "
             "INTEGER NOT NULL DEFAULT 0 CHECK (unit_cost_cents >= 0)"
         )
+    sale_columns = {row[1] for row in conn.execute("PRAGMA table_info(sales)")}
+    if "import_ref" not in sale_columns:
+        conn.execute("ALTER TABLE sales ADD COLUMN import_ref TEXT")
     conn.commit()

@@ -455,8 +455,19 @@ def validate_employee(form):
     }
 
 
+def _check_unique_email(db, business_id, email, employee_id=None):
+    """Attendance and leave imports find employees by email, so it must be unique per location."""
+    if db.execute(
+        "SELECT 1 FROM employees WHERE business_id=? AND email=? COLLATE NOCASE "
+        "AND id IS NOT ?",
+        (business_id, email, employee_id),
+    ).fetchone():
+        raise ValueError("Another employee at this location already uses that email address.")
+
+
 def add_employee(db, business_id, form):
     info = validate_employee(form)
+    _check_unique_email(db, business_id, info["email"])
 
     columns = ", ".join(("business_id", *EMPLOYEE_COLUMNS))
     placeholders = ", ".join(
@@ -481,6 +492,7 @@ def update_employee(db, business_id, employee_id, form):
         raise ValueError("Employee not found.")
 
     info = validate_employee(form)
+    _check_unique_email(db, business_id, info["email"], employee_id)
 
     end_date = old["end_date"]
     reason = old["departure_reason"]

@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS sales (
     total_cents    INTEGER NOT NULL DEFAULT 0 CHECK (total_cents >= 0),
     payment_method TEXT NOT NULL DEFAULT 'cash'
                    CHECK (payment_method IN ('cash', 'card', 'transfer', 'other')),
-    note           TEXT
+    note           TEXT,
+    import_ref     TEXT   -- sale_ref from an imported file; blocks importing it twice
 );
 CREATE INDEX IF NOT EXISTS idx_sales_business ON sales (business_id, sold_at);
 
