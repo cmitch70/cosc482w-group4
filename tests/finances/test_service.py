@@ -319,7 +319,7 @@ class PricingAndSummaryTests(unittest.TestCase):
         self.assertIsNone(summary["sales_change_percent"])
         self.assertEqual(summary["top_items"], [])
 
-    def test_running_wage_cost_uses_clocked_hours_at_current_rate(self):
+    def test_running_wage_cost_adds_overtime_at_time_and_a_half(self):
         self.db.executescript(
             "CREATE TABLE employees ("
             "id INTEGER PRIMARY KEY, business_id INTEGER, hourly_rate_cents INTEGER);"
@@ -345,22 +345,24 @@ class PricingAndSummaryTests(unittest.TestCase):
                 (today,),
             )
 
+        # 8.5 clocked hours + 1 overtime hour at 1.5x, $20/hr:
+        # 8.5 * 2000 + 1 * 1.5 * 2000 = 20000 cents.
         summary = finances_summary(self.db, 1)
         wage_row = next(
             row for row in list_finance_expenses(self.db, 1)
             if row["category"] == "Wages"
         )
 
-        self.assertEqual(summary["wage_expenses_this_month_cents"], 17000)
-        self.assertEqual(summary["hours_worked_this_month"], 8.5)
-        self.assertEqual(summary["expenses_this_month_cents"], 17300)
-        self.assertEqual(summary["profit_this_month_cents"], -17300)
+        self.assertEqual(summary["wage_expenses_this_month_cents"], 20000)
+        self.assertEqual(summary["hours_worked_this_month"], 9.5)
+        self.assertEqual(summary["expenses_this_month_cents"], 20300)
+        self.assertEqual(summary["profit_this_month_cents"], -20300)
         self.assertIn(
-            {"category": "Wages", "amount_cents": 17000},
+            {"category": "Wages", "amount_cents": 20000},
             summary["expense_breakdown"],
         )
-        self.assertEqual(summary["monthly_trend"][-1]["wages_cents"], 17000)
-        self.assertEqual(wage_row["amount_cents"], 17000)
+        self.assertEqual(summary["monthly_trend"][-1]["wages_cents"], 20000)
+        self.assertEqual(wage_row["amount_cents"], 20000)
         self.assertTrue(wage_row["is_wage_expense"])
 
 

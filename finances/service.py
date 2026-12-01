@@ -6,7 +6,7 @@ neither does.
 """
 
 import sqlite3
-from datetime import date
+from datetime import date, datetime
 
 from inventory import service as inventory_service
 from inventory.service import InventoryError
@@ -19,6 +19,13 @@ EXPENSE_CATEGORIES = (
 )
 
 MAX_LINES = 50
+
+# Stock bought is already counted as cost of goods when it sells, so this
+# expense category is listed but left out of profit and the expense trend.
+STOCK_PURCHASE = "Stock purchase"
+
+# Overtime is paid at time-and-a-half.
+OVERTIME_MULTIPLIER = 1.5
 
 
 class FinanceError(Exception):
@@ -57,6 +64,15 @@ def _required(text, field):
     if not value:
         raise FinanceError(f"{field} is required")
     return value
+
+
+def _local_now():
+    """Current local time as stored in sold_at / spent_at.
+
+    SQLite's CURRENT_TIMESTAMP is UTC, which put evening records in the wrong
+    day (and, on the last evening of a month, the wrong month).
+    """
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
 def _record_date(value, label):
@@ -119,11 +135,13 @@ def parse_sale_lines(db, business_id, form):
             product_id = parse_int(raw_product, "Product")
             product = db.execute(
                 "SELECT id, name, price_cents, cost_cents FROM products "
-                "WHERE id = ? AND business_id = ?",
+                "WHERE id = ? AND business_id = ? AND is_active = 1",
                 (product_id, business_id),
             ).fetchone()
             if product is None:  # missing, or belongs to another business
-                raise FinanceError(f"Line {index + 1}: that product no longer exists.")
+                raise FinanceError(
+                    f"Line {index + 1}: that product no longer exists or is archived."
+                )
             unit_price = (parse_money(raw_price, f"Price on line {index + 1}")
                           if raw_price else product["price_cents"])
             lines.append({
@@ -167,18 +185,11 @@ def record_sale(db, business_id, form, source="ui", user_id=None):
 
     try:
         with db:  # commit on success, roll back if anything inside raises
-            if sold_at is None:
-                cur = db.execute(
-                    "INSERT INTO sales (business_id, total_cents, payment_method, note) "
-                    "VALUES (?, ?, ?, ?)",
-                    (business_id, total, payment_method, note),
-                )
-            else:
-                cur = db.execute(
-                    "INSERT INTO sales (business_id, sold_at, total_cents, payment_method, note) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (business_id, sold_at, total, payment_method, note),
-                )
+            cur = db.execute(
+                "INSERT INTO sales (business_id, sold_at, total_cents, payment_method, note) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (business_id, sold_at or _local_now(), total, payment_method, note),
+            )
             sale_id = cur.lastrowid
 
             for line in lines:
@@ -281,18 +292,26 @@ def wage_costs_by_month(db, business_id):
         return {}
     rows = db.execute(
         "SELECT strftime('%Y-%m', t.work_date) AS month, "
-        "CAST(ROUND(SUM(e.hourly_rate_cents * "
-        "((strftime('%s', t.work_date || ' ' || t.clock_out) - "
-        "strftime('%s', t.work_date || ' ' || t.clock_in)) / 3600.0))) "
+        # Overtime minutes are worked on top of the clocked span and paid
+        # at OVERTIME_MULTIPLIER x the hourly rate.
+        # A clock-out at or before clock-in is an overnight shift ending the
+        # next day, hence the extra 86400 seconds.
+        "CAST(ROUND(SUM(e.hourly_rate_cents * ("
+        "(strftime('%s', t.work_date || ' ' || t.clock_out) - "
+        "strftime('%s', t.work_date || ' ' || t.clock_in) "
+        "+ CASE WHEN t.clock_out <= t.clock_in THEN 86400 ELSE 0 END) / 3600.0 "
+        "+ t.overtime_minutes / 60.0 * ?))) "
         "AS INTEGER) AS amount_cents, "
-        "ROUND(SUM(strftime('%s', t.work_date || ' ' || t.clock_out) - "
-        "strftime('%s', t.work_date || ' ' || t.clock_in)) / 3600.0, 2) "
+        "ROUND(SUM((strftime('%s', t.work_date || ' ' || t.clock_out) - "
+        "strftime('%s', t.work_date || ' ' || t.clock_in) "
+        "+ CASE WHEN t.clock_out <= t.clock_in THEN 86400 ELSE 0 END) / 3600.0 "
+        "+ t.overtime_minutes / 60.0), 2) "
         "AS hours_worked "
         "FROM employee_time_entries t "
         "JOIN employees e ON e.id=t.employee_id AND e.business_id=t.business_id "
         "WHERE t.business_id=? "
         "GROUP BY strftime('%Y-%m', t.work_date)",
-        (business_id,),
+        (OVERTIME_MULTIPLIER, business_id),
     ).fetchall()
     return {
         row["month"]: {
@@ -343,18 +362,11 @@ def create_expense(db, business_id, form):
     note = (form.get("note") or "").strip() or None
     spent_at = _record_date(form.get("spent_on"), "expense date")
     with db:
-        if spent_at is None:
-            cur = db.execute(
-                "INSERT INTO expenses (business_id, category, amount_cents, note) "
-                "VALUES (?, ?, ?, ?)",
-                (business_id, category, amount, note),
-            )
-        else:
-            cur = db.execute(
-                "INSERT INTO expenses (business_id, spent_at, category, amount_cents, note) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (business_id, spent_at, category, amount, note),
-            )
+        cur = db.execute(
+            "INSERT INTO expenses (business_id, spent_at, category, amount_cents, note) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (business_id, spent_at or _local_now(), category, amount, note),
+        )
     return cur.lastrowid
 
 
@@ -476,7 +488,7 @@ INVENTORY_TRANSFER_HEADERS = (
 def finance_export_rows(db, business_id, dataset):
     if dataset == "sales":
         rows = db.execute(
-            "SELECT s.id AS sale_ref, s.sold_at, s.payment_method, s.note, "
+            "SELECT COALESCE(s.import_ref, CAST(s.id AS TEXT)) AS sale_ref, s.sold_at, s.payment_method, s.note, "
             "COALESCE(p.sku, '') AS sku, i.name AS item_name, i.quantity, "
             "i.unit_price_cents, i.unit_cost_cents FROM sales s "
             "JOIN sale_items i ON i.sale_id=s.id "
@@ -573,11 +585,13 @@ def import_sales_rows(db, business_id, rows):
         product_id = None
         if sku:
             product = db.execute(
-                "SELECT id FROM products WHERE business_id=? AND sku=?",
+                "SELECT id FROM products WHERE business_id=? AND sku=? AND is_active=1",
                 (business_id, sku),
             ).fetchone()
             if product is None:
-                raise FinanceError(f"SKU {sku!r} on row {row_number} is not in this location.")
+                raise FinanceError(
+                    f"SKU {sku!r} on row {row_number} is not an active item at this location."
+                )
             product_id = product["id"]
             product_totals[product_id] = product_totals.get(product_id, 0) + quantity
         sale_info = (sold_at, method, note)
@@ -599,6 +613,18 @@ def import_sales_rows(db, business_id, rows):
         if stock is None or stock["current_inventory"] < quantity:
             raise InsufficientStock("The imported sales exceed current stock; no rows were imported.")
 
+    for reference, group in groups.items():
+        already = db.execute(
+            "SELECT 1 FROM sales WHERE business_id=? AND (import_ref=? "
+            "OR (import_ref IS NULL AND CAST(id AS TEXT)=? AND date(sold_at)=date(?)))",
+            (business_id, reference, reference, group["info"][0]),
+        ).fetchone()
+        if already:
+            raise FinanceError(
+                f"Sale {reference!r} is already recorded at this location; "
+                "no rows were imported."
+            )
+
     try:
         with db:
             db.execute("BEGIN IMMEDIATE")
@@ -611,14 +637,15 @@ def import_sales_rows(db, business_id, rows):
                     raise InsufficientStock(
                         "The imported sales exceed current stock; no rows were imported."
                     )
-            for group in groups.values():
+            for reference, group in groups.items():
                 sold_at, method, note = group["info"]
                 lines = group["lines"]
                 total = sum(line["quantity"] * line["price"] for line in lines)
                 cursor = db.execute(
-                    "INSERT INTO sales (business_id, sold_at, total_cents, payment_method, note) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (business_id, sold_at, total, method, note),
+                    "INSERT INTO sales "
+                    "(business_id, sold_at, total_cents, payment_method, note, import_ref) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (business_id, sold_at, total, method, note, reference),
                 )
                 sale_id = cursor.lastrowid
                 for line in lines:
@@ -780,8 +807,18 @@ def _month_total(db, table, column, date_column, business_id, offset):
     return db.execute(
         f"SELECT COALESCE(SUM({column}), 0) FROM {table} "
         f"WHERE business_id = ? "
-        f"AND strftime('%Y-%m', {date_column}) = strftime('%Y-%m', 'now', ?)",
+        f"AND strftime('%Y-%m', {date_column}) = strftime('%Y-%m', 'now', 'localtime', ?)",
         (business_id, f"{offset} months"),
+    ).fetchone()[0]
+
+
+def _stock_purchases(db, business_id, offset):
+    """Stock purchase expenses for this month (offset 0) or an earlier one."""
+    return db.execute(
+        "SELECT COALESCE(SUM(amount_cents), 0) FROM expenses "
+        "WHERE business_id = ? AND category = ? "
+        "AND strftime('%Y-%m', spent_at) = strftime('%Y-%m', 'now', 'localtime', ?)",
+        (business_id, STOCK_PURCHASE, f"{offset} months"),
     ).fetchone()[0]
 
 
@@ -795,10 +832,10 @@ def percent_change(current, previous):
 def finances_summary(db, business_id):
     wage_by_month = wage_costs_by_month(db, business_id)
     current_month = db.execute(
-        "SELECT strftime('%Y-%m', 'now')"
+        "SELECT strftime('%Y-%m', 'now', 'localtime')"
     ).fetchone()[0]
     previous_month = db.execute(
-        "SELECT strftime('%Y-%m', 'now', '-1 month')"
+        "SELECT strftime('%Y-%m', 'now', 'localtime', '-1 month')"
     ).fetchone()[0]
     wages_this = wage_by_month.get(current_month, {}).get("amount_cents", 0)
     wages_last = wage_by_month.get(previous_month, {}).get("amount_cents", 0)
@@ -809,24 +846,26 @@ def finances_summary(db, business_id):
         db, "expenses", "amount_cents", "spent_at", business_id, 0
     )
     expenses_this = recorded_expenses_this + wages_this
+    stock_this = _stock_purchases(db, business_id, 0)
+    stock_last = _stock_purchases(db, business_id, -1)
     cost_this = db.execute(
         "SELECT COALESCE(SUM(i.quantity * i.unit_cost_cents), 0) "
         "FROM sale_items i JOIN sales s ON s.id=i.sale_id "
         "WHERE s.business_id=? "
-        "AND strftime('%Y-%m', s.sold_at)=strftime('%Y-%m', 'now')",
+        "AND strftime('%Y-%m', s.sold_at)=strftime('%Y-%m', 'now', 'localtime')",
         (business_id,),
     ).fetchone()[0]
     cost_last = db.execute(
         "SELECT COALESCE(SUM(i.quantity * i.unit_cost_cents), 0) "
         "FROM sale_items i JOIN sales s ON s.id=i.sale_id "
         "WHERE s.business_id=? "
-        "AND strftime('%Y-%m', s.sold_at)=strftime('%Y-%m', 'now', '-1 months')",
+        "AND strftime('%Y-%m', s.sold_at)=strftime('%Y-%m', 'now', 'localtime', '-1 months')",
         (business_id,),
     ).fetchone()[0]
 
     sale_count = db.execute(
         "SELECT COUNT(*) FROM sales WHERE business_id = ? "
-        "AND strftime('%Y-%m', sold_at) = strftime('%Y-%m', 'now')",
+        "AND strftime('%Y-%m', sold_at) = strftime('%Y-%m', 'now', 'localtime')",
         (business_id,),
     ).fetchone()[0]
 
@@ -839,9 +878,9 @@ def finances_summary(db, business_id):
     ).fetchall()
     trend = db.execute(
         "WITH months(month) AS ("
-        "SELECT date('now', 'start of month', '-5 months') "
+        "SELECT date('now', 'localtime', 'start of month', '-5 months') "
         "UNION ALL SELECT date(month, '+1 month') FROM months "
-        "WHERE month < date('now', 'start of month')) "
+        "WHERE month < date('now', 'localtime', 'start of month')) "
         "SELECT months.month, "
         "COALESCE((SELECT SUM(total_cents) FROM sales WHERE business_id=? "
         "AND strftime('%Y-%m', sold_at)=strftime('%Y-%m', months.month)), 0) sales_cents, "
@@ -850,13 +889,16 @@ def finances_summary(db, business_id):
         "COALESCE((SELECT SUM(i.quantity * i.unit_cost_cents) "
         "FROM sale_items i JOIN sales s ON s.id=i.sale_id "
         "WHERE s.business_id=? AND strftime('%Y-%m', s.sold_at)="
-        "strftime('%Y-%m', months.month)), 0) cost_cents "
+        "strftime('%Y-%m', months.month)), 0) cost_cents, "
+        "COALESCE((SELECT SUM(amount_cents) FROM expenses WHERE business_id=? "
+        "AND category=? "
+        "AND strftime('%Y-%m', spent_at)=strftime('%Y-%m', months.month)), 0) stock_cents "
         "FROM months ORDER BY months.month",
-        (business_id, business_id, business_id),
+        (business_id, business_id, business_id, business_id, STOCK_PURCHASE),
     ).fetchall()
     expense_breakdown_rows = db.execute(
         "SELECT category, SUM(amount_cents) AS amount_cents FROM expenses "
-        "WHERE business_id=? AND strftime('%Y-%m', spent_at)=strftime('%Y-%m', 'now') "
+        "WHERE business_id=? AND strftime('%Y-%m', spent_at)=strftime('%Y-%m', 'now', 'localtime') "
         "GROUP BY category ORDER BY amount_cents DESC, category",
         (business_id,),
     ).fetchall()
@@ -876,7 +918,7 @@ def finances_summary(db, business_id):
     ]
     payment_breakdown = db.execute(
         "SELECT payment_method, SUM(total_cents) AS total_cents FROM sales "
-        "WHERE business_id=? AND strftime('%Y-%m', sold_at)=strftime('%Y-%m', 'now') "
+        "WHERE business_id=? AND strftime('%Y-%m', sold_at)=strftime('%Y-%m', 'now', 'localtime') "
         "GROUP BY payment_method ORDER BY total_cents DESC, payment_method",
         (business_id,),
     ).fetchall()
@@ -886,11 +928,12 @@ def finances_summary(db, business_id):
         item["share_percent"] = (
             max(1, round(item["units"] * 100 / max_units)) if max_units else 0
         )
-    profit_this = sales_this - expenses_this - cost_this
+    profit_this = sales_this - (expenses_this - stock_this) - cost_this
     recorded_expenses_last = _month_total(
         db, "expenses", "amount_cents", "spent_at", business_id, -1
     )
-    profit_last = sales_last - recorded_expenses_last - wages_last - cost_last
+    profit_last = (sales_last - (recorded_expenses_last - stock_last)
+                   - wages_last - cost_last)
 
     return {
         "sales_this_month_cents": sales_this,
@@ -924,14 +967,14 @@ def finances_summary(db, business_id):
                 ).get("hours_worked", 0),
                 "cost_cents": row["cost_cents"],
                 "total_expenses_cents": (
-                    row["expenses_cents"]
+                    row["expenses_cents"] - row["stock_cents"]
                     + wage_by_month.get(
                         row["month"][:7], {}
                     ).get("amount_cents", 0)
                     + row["cost_cents"]
                 ),
                 "net_cents": (
-                    row["sales_cents"] - row["expenses_cents"]
+                    row["sales_cents"] - (row["expenses_cents"] - row["stock_cents"])
                     - wage_by_month.get(
                         row["month"][:7], {}
                     ).get("amount_cents", 0)
