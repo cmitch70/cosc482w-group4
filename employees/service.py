@@ -646,7 +646,14 @@ def _time_entry_fields(db, business_id, form):
     except ValueError:
         raise ValueError("Enter a valid employee and overtime minutes.") from None
     _employee_for_record(db, business_id, employee_id)
+    employee = get_employee(db, business_id, employee_id)
     work_date = parse_date(form.get("work_date"), "Work date", required=True)
+    if work_date > date.today():
+        raise ValueError("Work date cannot be in the future.")
+    if employee["hire_date"] and work_date < date.fromisoformat(employee["hire_date"]):
+        raise ValueError("Work date cannot be before the employee's hire date.")
+    if employee["end_date"] and work_date > date.fromisoformat(employee["end_date"]):
+        raise ValueError("Work date cannot be after the employee's end date.")
     start = (form.get("clock_in") or "").strip()
     end = (form.get("clock_out") or "").strip()
     try:
@@ -654,8 +661,13 @@ def _time_entry_fields(db, business_id, form):
         end_time = time.fromisoformat(end)
     except ValueError:
         raise ValueError("Enter valid clock-in and clock-out times.") from None
-    if end_time <= start_time or overtime < 0 or overtime > 1440:
-        raise ValueError("Clock-out must be after clock-in and overtime must be 0–1,440 minutes.")
+    if start_time.tzinfo or end_time.tzinfo:
+        raise ValueError("Enter valid clock-in and clock-out times.")
+    # Clock-out earlier than clock-in is an overnight shift ending the next day.
+    if end_time == start_time or overtime < 0 or overtime > 1440:
+        raise ValueError(
+            "Clock-in and clock-out must differ, and overtime must be 0–1,440 minutes."
+        )
     project = (form.get("project") or "").strip()
     if len(project) > 200:
         raise ValueError("Project or task must be 200 characters or less.")

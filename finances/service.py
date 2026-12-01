@@ -20,6 +20,10 @@ EXPENSE_CATEGORIES = (
 
 MAX_LINES = 50
 
+# Stock bought is already counted as cost of goods when it sells, so this
+# expense category is listed but left out of profit and the expense trend.
+STOCK_PURCHASE = "Stock purchase"
+
 # Overtime is paid at time-and-a-half.
 OVERTIME_MULTIPLIER = 1.5
 
@@ -131,11 +135,13 @@ def parse_sale_lines(db, business_id, form):
             product_id = parse_int(raw_product, "Product")
             product = db.execute(
                 "SELECT id, name, price_cents, cost_cents FROM products "
-                "WHERE id = ? AND business_id = ?",
+                "WHERE id = ? AND business_id = ? AND is_active = 1",
                 (product_id, business_id),
             ).fetchone()
             if product is None:  # missing, or belongs to another business
-                raise FinanceError(f"Line {index + 1}: that product no longer exists.")
+                raise FinanceError(
+                    f"Line {index + 1}: that product no longer exists or is archived."
+                )
             unit_price = (parse_money(raw_price, f"Price on line {index + 1}")
                           if raw_price else product["price_cents"])
             lines.append({
@@ -288,13 +294,17 @@ def wage_costs_by_month(db, business_id):
         "SELECT strftime('%Y-%m', t.work_date) AS month, "
         # Overtime minutes are worked on top of the clocked span and paid
         # at OVERTIME_MULTIPLIER x the hourly rate.
+        # A clock-out at or before clock-in is an overnight shift ending the
+        # next day, hence the extra 86400 seconds.
         "CAST(ROUND(SUM(e.hourly_rate_cents * ("
         "(strftime('%s', t.work_date || ' ' || t.clock_out) - "
-        "strftime('%s', t.work_date || ' ' || t.clock_in)) / 3600.0 "
+        "strftime('%s', t.work_date || ' ' || t.clock_in) "
+        "+ CASE WHEN t.clock_out <= t.clock_in THEN 86400 ELSE 0 END) / 3600.0 "
         "+ t.overtime_minutes / 60.0 * ?))) "
         "AS INTEGER) AS amount_cents, "
         "ROUND(SUM((strftime('%s', t.work_date || ' ' || t.clock_out) - "
-        "strftime('%s', t.work_date || ' ' || t.clock_in)) / 3600.0 "
+        "strftime('%s', t.work_date || ' ' || t.clock_in) "
+        "+ CASE WHEN t.clock_out <= t.clock_in THEN 86400 ELSE 0 END) / 3600.0 "
         "+ t.overtime_minutes / 60.0), 2) "
         "AS hours_worked "
         "FROM employee_time_entries t "
@@ -575,11 +585,13 @@ def import_sales_rows(db, business_id, rows):
         product_id = None
         if sku:
             product = db.execute(
-                "SELECT id FROM products WHERE business_id=? AND sku=?",
+                "SELECT id FROM products WHERE business_id=? AND sku=? AND is_active=1",
                 (business_id, sku),
             ).fetchone()
             if product is None:
-                raise FinanceError(f"SKU {sku!r} on row {row_number} is not in this location.")
+                raise FinanceError(
+                    f"SKU {sku!r} on row {row_number} is not an active item at this location."
+                )
             product_id = product["id"]
             product_totals[product_id] = product_totals.get(product_id, 0) + quantity
         sale_info = (sold_at, method, note)
@@ -800,6 +812,16 @@ def _month_total(db, table, column, date_column, business_id, offset):
     ).fetchone()[0]
 
 
+def _stock_purchases(db, business_id, offset):
+    """Stock purchase expenses for this month (offset 0) or an earlier one."""
+    return db.execute(
+        "SELECT COALESCE(SUM(amount_cents), 0) FROM expenses "
+        "WHERE business_id = ? AND category = ? "
+        "AND strftime('%Y-%m', spent_at) = strftime('%Y-%m', 'now', 'localtime', ?)",
+        (business_id, STOCK_PURCHASE, f"{offset} months"),
+    ).fetchone()[0]
+
+
 def percent_change(current, previous):
     """Change from previous to current, or None when there's nothing to compare."""
     if not previous:
@@ -824,6 +846,8 @@ def finances_summary(db, business_id):
         db, "expenses", "amount_cents", "spent_at", business_id, 0
     )
     expenses_this = recorded_expenses_this + wages_this
+    stock_this = _stock_purchases(db, business_id, 0)
+    stock_last = _stock_purchases(db, business_id, -1)
     cost_this = db.execute(
         "SELECT COALESCE(SUM(i.quantity * i.unit_cost_cents), 0) "
         "FROM sale_items i JOIN sales s ON s.id=i.sale_id "
@@ -865,9 +889,12 @@ def finances_summary(db, business_id):
         "COALESCE((SELECT SUM(i.quantity * i.unit_cost_cents) "
         "FROM sale_items i JOIN sales s ON s.id=i.sale_id "
         "WHERE s.business_id=? AND strftime('%Y-%m', s.sold_at)="
-        "strftime('%Y-%m', months.month)), 0) cost_cents "
+        "strftime('%Y-%m', months.month)), 0) cost_cents, "
+        "COALESCE((SELECT SUM(amount_cents) FROM expenses WHERE business_id=? "
+        "AND category=? "
+        "AND strftime('%Y-%m', spent_at)=strftime('%Y-%m', months.month)), 0) stock_cents "
         "FROM months ORDER BY months.month",
-        (business_id, business_id, business_id),
+        (business_id, business_id, business_id, business_id, STOCK_PURCHASE),
     ).fetchall()
     expense_breakdown_rows = db.execute(
         "SELECT category, SUM(amount_cents) AS amount_cents FROM expenses "
@@ -901,11 +928,12 @@ def finances_summary(db, business_id):
         item["share_percent"] = (
             max(1, round(item["units"] * 100 / max_units)) if max_units else 0
         )
-    profit_this = sales_this - expenses_this - cost_this
+    profit_this = sales_this - (expenses_this - stock_this) - cost_this
     recorded_expenses_last = _month_total(
         db, "expenses", "amount_cents", "spent_at", business_id, -1
     )
-    profit_last = sales_last - recorded_expenses_last - wages_last - cost_last
+    profit_last = (sales_last - (recorded_expenses_last - stock_last)
+                   - wages_last - cost_last)
 
     return {
         "sales_this_month_cents": sales_this,
@@ -939,14 +967,14 @@ def finances_summary(db, business_id):
                 ).get("hours_worked", 0),
                 "cost_cents": row["cost_cents"],
                 "total_expenses_cents": (
-                    row["expenses_cents"]
+                    row["expenses_cents"] - row["stock_cents"]
                     + wage_by_month.get(
                         row["month"][:7], {}
                     ).get("amount_cents", 0)
                     + row["cost_cents"]
                 ),
                 "net_cents": (
-                    row["sales_cents"] - row["expenses_cents"]
+                    row["sales_cents"] - (row["expenses_cents"] - row["stock_cents"])
                     - wage_by_month.get(
                         row["month"][:7], {}
                     ).get("amount_cents", 0)

@@ -5,6 +5,12 @@ import csv
 import io
 from decimal import Decimal, InvalidOperation
 
+# SQLite integers top out near 9.2e18; these limits keep every total
+# (price x quantity x lines) far below that, so bad input gets a form
+# message instead of an OverflowError.
+MAX_MONEY = Decimal("1000000.00")
+MAX_INT = 1_000_000_000
+
 REASONS = {"receive", "sale", "adjust", "count", "return", "import"}
 
 
@@ -124,6 +130,8 @@ def parse_money(text, field):
         raise InventoryError(f"{field} can't be negative")
     if value != value.quantize(Decimal("0.01")):
         raise InventoryError(f"{field} can have at most 2 decimal places")
+    if value > MAX_MONEY:
+        raise InventoryError(f"{field} can't be more than {MAX_MONEY:,}")
     return int(value * 100)
 
 
@@ -134,6 +142,8 @@ def parse_int(text, field, minimum=None):
         raise InventoryError(f"{field} must be a whole number") from None
     if minimum is not None and value < minimum:
         raise InventoryError(f"{field} must be at least {minimum}")
+    if abs(value) > MAX_INT:
+        raise InventoryError(f"{field} can't be more than {MAX_INT:,}")
     return value
 
 

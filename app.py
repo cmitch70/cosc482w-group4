@@ -220,14 +220,14 @@ def create_app(test_config=None):
 			try:
 				os.remove(os.path.join(app.instance_path, f"dashboard_{business_id}.csv"))
 			except FileNotFoundError:
-				pass
+				pass  # no imported report: nothing to remove
 			except OSError:
 				flash(
 					"Location and database records were deleted, but its imported report file could not be removed.",
 					"error",
 				)
-			else:
-				flash("Location and its records were deleted.", "success")
+				return redirect(url_for("business"))
+			flash("Location and its records were deleted.", "success")
 		except sqlite3.IntegrityError:
 			flash("This location still has linked records and could not be deleted.", "error")
 		return redirect(url_for("business"))
