@@ -1,0 +1,103 @@
+{% extends "inventory/_base.html" %}
+{% block title %}Channel sync{% endblock %}
+{% block head %}
+	{{ super() }}
+	{% if live %}<meta http-equiv="refresh" content="3">{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="inv">
+	<p class="crumbs"><a href="{{ url_for('inventory.product_list') }}">Inventory</a> / <a href="{{ url_for('inventory.channels') }}">Channels</a> /</p>
+	<div class="inv-heading">
+		<h2>Channel sync</h2>
+		<a class="inv-button" href="{{ url_for('inventory.sync_page', live=None if live else 1) }}">{{ 'Stop live view' if live else 'Live view (refresh every 3 s)' }}</a>
+	</div>
+
+	<p class="hint">
+		Worker: {% if worker_running %}<span class="tag">running</span>{% else %}<span class="tag danger">not running</span>{% endif %}
+		{% for c in channels %}· {{ c.display_name }}: last drift check {{ c.last_reconciled_at or 'never' }}{% if c.needs_reconnect %} <span class="tag danger">reconnect needed</span>{% endif %} {% endfor %}
+	</p>
+	<form method="post" action="{{ url_for('inventory.sync_run') }}" class="inv-toolbar">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		<input type="hidden" name="live" value="{{ 1 if live else '' }}">
+		<button type="submit">Sync now</button>
+		<button type="submit" name="reconcile" value="1">Run drift check now</button>
+	</form>
+
+	<h2>Queue</h2>
+	{% if data.queue %}
+	<table class="inv-table">
+		<thead><tr><th>Product</th><th>Channel</th><th class="num">Set to</th><th>Status</th><th class="num">Tries</th><th>Next try (UTC)</th><th>Last error</th><th></th></tr></thead>
+		<tbody>
+		{% for o in data.queue %}
+			<tr class="{% if o.status == 'dead' %}empty-stock{% endif %}">
+				<td>{{ o.name }} <code>{{ o.sku }}</code></td>
+				<td>{{ o.display_name }}</td>
+				<td class="num">{{ o.target_qty }}</td>
+				<td><span class="tag {% if o.status == 'dead' %}danger{% elif o.attempts %}warn{% endif %}">{{ 'failed' if o.status == 'dead' else o.status.replace('_', ' ') }}</span></td>
+				<td class="num">{{ o.attempts }}</td>
+				<td>{{ o.next_attempt_at if o.status == 'pending' else '' }}</td>
+				<td><small>{{ o.last_error or '' }}</small></td>
+				<td class="actions">
+					{% if o.status == 'dead' %}
+					<form method="post" action="{{ url_for('inventory.sync_retry', outbox_id=o.id) }}">
+						<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+						<input type="hidden" name="live" value="{{ 1 if live else '' }}">
+						<button type="submit" class="link-button">Retry</button>
+					</form>
+					{% endif %}
+				</td>
+			</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	{% else %}
+	<p class="empty">Nothing waiting: every channel is up to date.</p>
+	{% endif %}
+
+	{% if data.listings %}
+	<h2>Stock per channel</h2>
+	<table class="inv-table">
+		<thead><tr><th>Product</th><th>Channel</th><th class="num">Here</th><th class="num">Last pushed</th><th class="num">Channel showed (last check)</th></tr></thead>
+		<tbody>
+		{% for l in data.listings %}
+			<tr class="{% if l.last_pushed_qty is not none and l.last_pushed_qty != l.current_inventory %}low{% endif %}">
+				<td>{{ l.name }} <code>{{ l.sku }}</code></td>
+				<td>{{ l.display_name }}{% if not l.external_id %} <span class="tag warn">not matched yet</span>{% endif %}</td>
+				<td class="num">{{ l.current_inventory }}</td>
+				<td class="num">{{ l.last_pushed_qty if l.last_pushed_qty is not none else '—' }}</td>
+				<td class="num">{{ l.last_seen_qty if l.last_seen_qty is not none else '—' }}</td>
+			</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	{% endif %}
+
+	{% if data.orders %}
+	<h2>Orders received from channels</h2>
+	<table class="inv-table">
+		<thead><tr><th>When (UTC)</th><th>Channel</th><th>Order</th><th>Effect</th></tr></thead>
+		<tbody>
+		{% for o in data.orders %}
+			<tr><td>{{ o.received_at }}</td><td>{{ o.display_name }}</td><td><code>{{ o.external_id }}</code></td><td>{{ o.summary }}</td></tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	{% endif %}
+
+	<h2>Audit log</h2>
+	{% if data.audit %}
+	<table class="inv-table">
+		<thead><tr><th>When (UTC)</th><th>Channel</th><th>Request</th><th class="num">HTTP</th><th>Response</th></tr></thead>
+		<tbody>
+		{% for a in data.audit %}
+			<tr><td>{{ a.created_at }}</td><td>{{ a.display_name }}</td><td>{{ a.request_summary }}</td>
+				<td class="num">{{ a.http_status or '' }}</td><td><small>{{ a.response_summary }}</small></td></tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	{% else %}
+	<p class="empty">No channel traffic yet.</p>
+	{% endif %}
+</div>
+{% endblock %}

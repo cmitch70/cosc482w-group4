@@ -554,6 +554,26 @@ class LocationFeatureTests(unittest.TestCase):
         self.assertIn(b"Stock running low: Alert item (2 left)", page)
         self.assertIn(b"class=\"stock-low\"", page)
 
+    def test_corrupt_image_is_refused_not_a_server_error(self):
+        image = io.BytesIO()
+        Image.new("RGB", (4, 4), "red").save(image, "PNG")
+        broken = bytearray(image.getvalue())
+        broken[-20] ^= 0xFF  # flip a byte inside the image data: bad checksum
+        response = self.client.post(
+            "/inventory/products/new",
+            data={"sku": "IMG-1", "name": "Pic", "price": "1", "cost": "0", "reorder_point": "0",
+                  "image": (io.BytesIO(bytes(broken)), "pic.png")},
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b"not a valid image", response.data)
+
+    def test_deleting_a_location_confirms_it(self):
+        self.client.post("/business/locations", data={"name": "Second", "type": "retail"})
+        self.client.post("/business/switch", data={"business_id": 1})
+        response = self.client.post("/business/locations/2/delete", follow_redirects=True)
+        self.assertIn(b"Location and its records were deleted.", response.data)
+
 
 if __name__ == "__main__":
     unittest.main()

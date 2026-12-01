@@ -32,6 +32,16 @@ def init_db(conn):
     business_columns = {
         row[1] for row in conn.execute("PRAGMA table_info(businesses)")
     }
+    channel_columns = {
+        row[1] for row in conn.execute("PRAGMA table_info(channels)")
+    }
+    for column, definition in (
+        ("config", "TEXT NOT NULL DEFAULT '{}'"),
+        ("needs_reconnect", "INTEGER NOT NULL DEFAULT 0"),
+        ("last_error", "TEXT"),
+    ):
+        if column not in channel_columns:
+            conn.execute(f"ALTER TABLE channels ADD COLUMN {column} {definition}")
     for column in ("address", "phone", "email"):
         if column not in business_columns:
             conn.execute(

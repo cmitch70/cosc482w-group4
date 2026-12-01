@@ -5,7 +5,11 @@
 <div class="inv">
     <div class="inv-heading">
         <h2>Inventory</h2>
-        <a class="inv-button primary" href="{{ url_for('inventory.product_new') }}">New product</a>
+        <span>
+            <a class="inv-button" href="{{ url_for('inventory.channels') }}">Sales channels</a>
+            <a class="inv-button" href="{{ url_for('inventory.sync_page') }}">Sync</a>
+            <a class="inv-button primary" href="{{ url_for('inventory.product_new') }}">New product</a>
+        </span>
     </div>
 
     <div class="inv-toolbar">

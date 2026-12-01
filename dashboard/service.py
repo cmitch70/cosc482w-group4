@@ -237,8 +237,8 @@ def employee_data():
 
 
 def analyze():
-    #api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    api_key = "putAPIkeyhere"  # Replace with your actual API key
+    # Put GEMINI_API_KEY=... in config/.env (git-ignored) or the environment.
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise ValueError(
             "Set GEMINI_API_KEY in your local environment or project .env file first."

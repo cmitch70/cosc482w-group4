@@ -203,6 +203,7 @@ def create_app(test_config=None):
 				db.execute("DELETE FROM expenses WHERE business_id=?", (business_id,))
 				db.execute("DELETE FROM sync_audit WHERE channel_id IN (SELECT id FROM channels WHERE business_id=?) OR outbox_id IN (SELECT id FROM sync_outbox WHERE channel_id IN (SELECT id FROM channels WHERE business_id=?))", (business_id, business_id))
 				db.execute("DELETE FROM credentials WHERE channel_id IN (SELECT id FROM channels WHERE business_id=?)", (business_id,))
+				db.execute("DELETE FROM channel_orders WHERE channel_id IN (SELECT id FROM channels WHERE business_id=?)", (business_id,))
 				db.execute("DELETE FROM stock_movements WHERE product_id IN (SELECT id FROM products WHERE business_id=?)", (business_id,))
 				db.execute("DELETE FROM sync_outbox WHERE product_id IN (SELECT id FROM products WHERE business_id=?) OR channel_id IN (SELECT id FROM channels WHERE business_id=?)", (business_id, business_id))
 				db.execute("DELETE FROM channel_listings WHERE product_id IN (SELECT id FROM products WHERE business_id=?) OR channel_id IN (SELECT id FROM channels WHERE business_id=?)", (business_id, business_id))
@@ -220,7 +221,8 @@ def create_app(test_config=None):
 			try:
 				os.remove(os.path.join(app.instance_path, f"dashboard_{business_id}.csv"))
 			except FileNotFoundError:
-				pass
+				# No imported report is the usual case; the delete still succeeded.
+				flash("Location and its records were deleted.", "success")
 			except OSError:
 				flash(
 					"Location and database records were deleted, but its imported report file could not be removed.",

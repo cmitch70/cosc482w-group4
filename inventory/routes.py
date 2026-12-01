@@ -65,8 +65,9 @@ def _read_product_image():
                 image.verify()
     except service.InventoryError:
         raise
+    # Pillow's verify() reports a corrupt file (e.g. a bad PNG checksum) as SyntaxError.
     except (UnidentifiedImageError, Image.DecompressionBombError,
-            Image.DecompressionBombWarning, OSError):
+            Image.DecompressionBombWarning, OSError, SyntaxError, ValueError):
         raise service.InventoryError("The uploaded file is not a valid image.") from None
     return extension, content
 

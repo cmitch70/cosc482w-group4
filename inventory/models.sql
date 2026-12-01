@@ -59,8 +59,7 @@ CREATE TABLE IF NOT EXISTS stock_movements (
 );
 CREATE INDEX IF NOT EXISTS idx_movements_product ON stock_movements (product_id, id);
 
--- !
--- A connected storefront (Shopify, Etsy, eBay, custom site, fake). This is not implemented yet.
+-- A connected storefront (Shopify, Etsy, custom site, fake).
 CREATE TABLE IF NOT EXISTS channels (
   id                 INTEGER PRIMARY KEY,
   business_id        INTEGER NOT NULL REFERENCES businesses(id),
@@ -68,10 +67,12 @@ CREATE TABLE IF NOT EXISTS channels (
   display_name       TEXT    NOT NULL,
   is_enabled         INTEGER NOT NULL DEFAULT 1,
   credentials_ref    INTEGER,
-  last_reconciled_at TEXT
+  last_reconciled_at TEXT,
+  config             TEXT    NOT NULL DEFAULT '{}',  -- JSON: shop domain, ids, api_base. No secrets.
+  needs_reconnect    INTEGER NOT NULL DEFAULT 0,     -- 1 after the channel rejects our token
+  last_error         TEXT
 );
 
--- !
 -- Maps a local product to the channel's own listing id.
 CREATE TABLE IF NOT EXISTS channel_listings (
   id                  INTEGER PRIMARY KEY,
@@ -84,7 +85,6 @@ CREATE TABLE IF NOT EXISTS channel_listings (
   UNIQUE (channel_id, product_id)
 );
 
--- !
 -- Work waiting to be pushed to a channel (the "transactional outbox").
 CREATE TABLE IF NOT EXISTS sync_outbox (
   id              INTEGER PRIMARY KEY,
@@ -100,7 +100,6 @@ CREATE TABLE IF NOT EXISTS sync_outbox (
 );
 CREATE INDEX IF NOT EXISTS idx_outbox_ready ON sync_outbox (status, next_attempt_at);
 
--- !
 -- What was sent to a channel and what came back (secrets stripped).
 CREATE TABLE IF NOT EXISTS sync_audit (
   id               INTEGER PRIMARY KEY,
@@ -112,11 +111,20 @@ CREATE TABLE IF NOT EXISTS sync_audit (
   created_at       TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- !
 -- Encrypted channel tokens (the token vault). Plain-text tokens never land here.
 CREATE TABLE IF NOT EXISTS credentials (
   id         INTEGER PRIMARY KEY,
   channel_id INTEGER NOT NULL REFERENCES channels(id),
   ciphertext BLOB    NOT NULL,
   expires_at TEXT
+);
+
+-- Orders already taken from a channel. UNIQUE makes a repeated webhook a no-op.
+CREATE TABLE IF NOT EXISTS channel_orders (
+  id          INTEGER PRIMARY KEY,
+  channel_id  INTEGER NOT NULL REFERENCES channels(id),
+  external_id TEXT    NOT NULL,
+  summary     TEXT    NOT NULL DEFAULT '',
+  received_at TEXT    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (channel_id, external_id)
 );

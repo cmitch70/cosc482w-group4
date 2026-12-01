@@ -1,0 +1,13 @@
+{% extends "sandbox/_page.html" %}
+{% block body %}
+<header><h1>Sandbox stores</h1><span class="tag">demo only</span>
+  <a href="{{ url_for('inventory.channels') }}">← back to the app</a></header>
+<main>
+  <p>Each store imitates a marketplace's API. Connect one from <a href="{{ url_for('inventory.channels') }}">Inventory → Channels</a>.</p>
+  {% for s in stores %}
+    <p><a href="{{ url_for('sandbox.store_page', store_id=s.id) }}">{{ s.name }} #{{ s.id }}</a> ({{ s.kind }})</p>
+  {% else %}
+    <p>No sandbox stores yet.</p>
+  {% endfor %}
+</main>
+{% endblock %}

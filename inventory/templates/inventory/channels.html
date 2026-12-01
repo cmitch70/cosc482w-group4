@@ -1,0 +1,116 @@
+{% extends "inventory/_base.html" %}
+{% block title %}Sales channels{% endblock %}
+
+{% block content %}
+<div class="inv">
+	<p class="crumbs"><a href="{{ url_for('inventory.product_list') }}">Inventory</a> /</p>
+	<div class="inv-heading">
+		<h2>Sales channels</h2>
+		<a class="inv-button primary" href="{{ url_for('inventory.sync_page') }}">Sync status</a>
+	</div>
+	<p class="hint">Every stock change here is pushed to each connected channel, and orders on a channel lower stock here.</p>
+
+	{% if channels %}
+	<table class="inv-table">
+		<thead><tr><th>Channel</th><th>Status</th><th class="num">Linked</th><th class="num">Queued</th><th class="num">Failed</th><th></th></tr></thead>
+		<tbody>
+		{% for c in channels %}
+			<tr>
+				<td>
+					<strong>{{ c.display_name }}</strong> <span class="tag">{{ c.label }}</span>
+					{% if c.config_dict.sandbox %}<span class="tag">demo</span>
+						<br><a href="{{ url_for('sandbox.store_page', store_id=c.config_dict.sandbox_store_id) }}" target="_blank" rel="noopener">Open demo storefront ↗</a>{% endif %}
+					{% if c.kind == 'shopify' and not c.config_dict.sandbox %}
+						<br><small>Webhook URL for orders/create: <code>{{ url_for('inventory_webhooks.receive_webhook', channel_id=c.id, _external=True) }}</code></small>
+					{% endif %}
+				</td>
+				<td>
+					{% if c.needs_reconnect %}<span class="tag danger">reconnect needed</span>
+					{% elif not c.is_enabled %}<span class="tag">paused</span>
+					{% else %}<span class="tag">active</span>{% endif %}
+					{% if c.last_error %}<br><small>{{ c.last_error }}</small>{% endif %}
+				</td>
+				<td class="num">{{ c.listings }}{% if c.unlinked %} <span class="tag warn">{{ c.unlinked }} unlinked</span>{% endif %}</td>
+				<td class="num">{{ c.pending }}</td>
+				<td class="num">{% if c.dead %}<span class="tag danger">{{ c.dead }}</span>{% else %}0{% endif %}</td>
+				<td class="actions">
+					{% if c.unlinked %}
+					<form method="post" action="{{ url_for('inventory.channel_link', channel_id=c.id) }}">
+						<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+						<button type="submit" class="link-button">Link {{ c.unlinked }} new</button>
+					</form>
+					{% endif %}
+					{% if c.needs_reconnect and c.config_dict.sandbox %}
+					<form method="post" action="{{ url_for('inventory.channel_reconnect', channel_id=c.id) }}">
+						<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+						<button type="submit" class="link-button">Reconnect</button>
+					</form>
+					{% endif %}
+					<form method="post" action="{{ url_for('inventory.channel_toggle', channel_id=c.id) }}">
+						<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+						<input type="hidden" name="enabled" value="{{ 0 if c.is_enabled else 1 }}">
+						<button type="submit" class="link-button">{{ 'Pause' if c.is_enabled else 'Resume' }}</button>
+					</form>
+					<form method="post" action="{{ url_for('inventory.channel_remove', channel_id=c.id) }}"
+					      data-confirm="Disconnect {{ c.display_name }}? Its sync history is removed; local stock is unchanged."
+					      onsubmit="return confirm(this.dataset.confirm);">
+						<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+						<button type="submit" class="link-button">Remove</button>
+					</form>
+				</td>
+			</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	{% else %}
+	<p class="empty">No channels connected yet.</p>
+	{% endif %}
+
+	{% if sandbox_on %}
+	<h2>Connect a demo store</h2>
+	<p class="hint">Creates a simulated store that answers like the real API, already listing your products with out-of-date quantities, so you can watch the first sync fix them.</p>
+	<form method="post" action="{{ url_for('inventory.channel_connect_demo') }}" class="inv-toolbar">
+		<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+		<button type="submit" name="kind" value="shopify">Demo Shopify</button>
+		<button type="submit" name="kind" value="etsy">Demo Etsy</button>
+		<button type="submit" name="kind" value="custom">Demo custom site</button>
+	</form>
+	{% endif %}
+
+	<h2>Connect a real store</h2>
+	<details class="inv-columns">
+		<summary>Shopify</summary>
+		<form method="post" action="{{ url_for('inventory.channel_connect_real', kind='shopify') }}" class="inv-form">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+			<p class="hint">In Shopify admin: Settings → Apps → Develop apps → create an app with the <code>read_products</code>, <code>read_inventory</code>, <code>write_inventory</code> and <code>read_orders</code> scopes, then install it.</p>
+			<label>Shop domain <input name="shop" placeholder="your-store.myshopify.com" required></label>
+			<label>Location ID <input name="location_id" placeholder="gid://shopify/Location/… or the number" required></label>
+			<label>Admin API access token <input name="access_token" type="password" autocomplete="off" required></label>
+			<label>Webhook signing secret <input name="webhook_secret" type="password" autocomplete="off" required></label>
+			<div class="form-actions"><button type="submit" class="primary">Connect Shopify</button></div>
+		</form>
+	</details>
+	<details class="inv-columns">
+		<summary>Etsy</summary>
+		<form method="post" action="{{ url_for('inventory.channel_connect_real', kind='etsy') }}" class="inv-form">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+			<p class="hint">Needs an Etsy app (developers.etsy.com) and an OAuth token with <code>listings_r listings_w transactions_r</code> scopes.</p>
+			<label>Shop ID <input name="shop_id" inputmode="numeric" required></label>
+			<label>API key (as sent in x-api-key) <input name="api_key" type="password" autocomplete="off" required></label>
+			<label>Access token <input name="access_token" type="password" autocomplete="off" required></label>
+			<label>Refresh token <input name="refresh_token" type="password" autocomplete="off" required></label>
+			<div class="form-actions"><button type="submit" class="primary">Connect Etsy</button></div>
+		</form>
+	</details>
+	<details class="inv-columns">
+		<summary>Custom site</summary>
+		<form method="post" action="{{ url_for('inventory.channel_connect_real', kind='custom') }}" class="inv-form">
+			<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+			<p class="hint">We POST <code>{"sku", "qty", "sent_at"}</code> with an HMAC-SHA256 signature; you get the signing secret once, after connecting.</p>
+			<label>Endpoint URL <input name="url" type="url" placeholder="https://example.com/inventory-hook" required></label>
+			<div class="form-actions"><button type="submit" class="primary">Connect site</button></div>
+		</form>
+	</details>
+	<p class="hint">Tokens are encrypted before they are saved and are never shown again.</p>
+</div>
+{% endblock %}

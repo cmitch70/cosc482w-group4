@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sandbox stores{% endblock %}</title>
+<style>
+  /* Deliberately unlike the main app: this plays a different company's website. */
+  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e4e4e7; --bg:#fafaf7; --accent:#5b3cc4; }
+  .shopify { --accent:#008060; } .etsy { --accent:#d5641c; } .custom { --accent:#2f5fd0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 Georgia, "Times New Roman", serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--accent); color:#fff; padding:14px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:20px; margin:0; } header .tag { font:12px/1 system-ui, sans-serif; background:rgba(255,255,255,.2); padding:4px 8px; border-radius:99px; }
+  header a { color:#fff; margin-left:auto; font:13px system-ui, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
+  h2 { font-size:17px; margin:28px 0 10px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:14px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card h3 { margin:0 0 4px; font-size:16px; } .sku { font:12px ui-monospace, monospace; color:var(--muted); }
+  .qty { font:600 26px system-ui, sans-serif; margin:8px 0; } .qty small { font-size:13px; font-weight:400; color:var(--muted); }
+  .price { color:var(--muted); font-family:system-ui, sans-serif; }
+  button, input { font:14px system-ui, sans-serif; } input { padding:6px 8px; border:1px solid var(--line); border-radius:6px; width:70px; }
+  button { padding:7px 12px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--accent); }
+  form.inline { display:flex; gap:6px; align-items:center; margin-top:6px; flex-wrap:wrap; }
+  .panel { background:#fff; border:1px dashed #b9b9c0; border-radius:10px; padding:14px; font-family:system-ui, sans-serif; font-size:14px; }
+  .panel h2 { margin-top:0; } .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  table { width:100%; border-collapse:collapse; font:13px system-ui, sans-serif; background:#fff; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .s2 { color:#0a7d33; } .s4, .s5 { color:#b42318; } .WEBHOOK { color:var(--accent); font-weight:600; }
+  .flash { padding:10px 12px; border-radius:8px; margin:0 0 10px; font-family:system-ui, sans-serif; background:#eef; }
+  .flash.error { background:#fde8e8; } .flash.success { background:#e6f6ec; }
+  .warn { color:#b42318; font-weight:600; }
+  .table-wrap { overflow-x:auto; }
+</style>
+</head>
+<body class="{% block kind %}{% endblock %}">
+{% block body %}{% endblock %}
+</body>
+</html>

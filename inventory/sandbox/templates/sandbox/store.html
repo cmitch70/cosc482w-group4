@@ -1,0 +1,84 @@
+{% extends "sandbox/_page.html" %}
+{% block title %}{{ store.name }}{% endblock %}
+{% block kind %}{{ store.kind }}{% endblock %}
+{% block body %}
+<header>
+  <h1>{{ store.name }}</h1>
+  <span class="tag">sandbox #{{ store.id }} · imitates the {{ store.kind }} API</span>
+  {% if store.outage %}<span class="tag">⚠ OUTAGE: API answering 503</span>{% endif %}
+  <a href="{{ url_for('inventory.sync_page') }}">Open the app's Sync page →</a>
+</header>
+<main>
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <p class="flash {{ category }}">{{ message }}</p>
+  {% endfor %}
+
+  <h2>{% if store.kind == 'custom' %}Stock the site shows{% else %}Shop{% endif %}</h2>
+  <div class="grid">
+  {% for l in listings %}
+    <div class="card">
+      <h3>{{ l.title }}</h3>
+      <div class="sku">{{ l.sku }}</div>
+      <div class="qty">{{ l.quantity }} <small>available</small></div>
+      <div class="price">${{ '%.2f' | format(l.price_cents / 100) }}</div>
+      {% if store.kind != 'custom' %}
+      <form method="post" action="{{ url_for('sandbox.buy', store_id=store.id, listing_id=l.id) }}" class="inline">
+        <input type="number" name="quantity" value="1" min="1" max="{{ l.quantity }}" aria-label="Quantity">
+        <button type="submit" {% if l.quantity < 1 %}disabled{% endif %}>Buy</button>
+      </form>
+      {% endif %}
+    </div>
+  {% else %}
+    <p>No listings.</p>
+  {% endfor %}
+  </div>
+
+  <h2>Demo controls</h2>
+  <div class="panel">
+    <p>These act on the <em>channel's</em> side, to show how the app copes.</p>
+    <div class="row">
+      <form method="post" action="{{ url_for('sandbox.toggle_outage', store_id=store.id) }}">
+        <button type="submit" class="ghost">{{ 'End outage' if store.outage else 'Start outage (503s)' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('sandbox.revoke', store_id=store.id) }}">
+        <button type="submit" class="ghost">Revoke the app's access token</button>
+      </form>
+    </div>
+    <p><strong>Edit stock by hand on the channel</strong> (creates drift for the reconciler):</p>
+    {% for l in listings %}
+      <form method="post" action="{{ url_for('sandbox.set_quantity', store_id=store.id, listing_id=l.id) }}" class="inline">
+        <span class="sku" style="min-width:110px">{{ l.sku }}</span>
+        <input type="number" name="quantity" value="{{ l.quantity }}" min="0" aria-label="Quantity for {{ l.sku }}">
+        <button type="submit" class="ghost">Set</button>
+      </form>
+    {% endfor %}
+    <p><strong>List a new product on the channel</strong> (fixes a "SKU not found" dead letter):</p>
+    <form method="post" action="{{ url_for('sandbox.add_listing', store_id=store.id) }}" class="inline">
+      <input name="sku" placeholder="SKU" required style="width:120px">
+      <input name="title" placeholder="Title" style="width:180px">
+      <input name="price" placeholder="Price" required inputmode="decimal" style="width:80px">
+      <button type="submit" class="ghost">Add listing</button>
+    </form>
+  </div>
+
+  {% if orders %}
+  <h2>Recent orders on this channel</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Order</th><th>SKU</th><th>Qty</th></tr>
+    {% for o in orders %}<tr><td>#{{ o.id }}</td><td>{{ o.sku }}</td><td>{{ o.quantity }}</td></tr>{% endfor %}
+  </table></div>
+  {% endif %}
+
+  <h2>API calls this store received <small>(newest first)</small></h2>
+  <div class="table-wrap"><table>
+    <tr><th>When (UTC)</th><th>Call</th><th>Status</th><th>What happened</th></tr>
+    {% for c in calls %}
+      <tr><td>{{ c.created_at }}</td>
+          <td class="{{ c.method }}">{{ c.method }} <span class="sku">{{ c.path }}</span></td>
+          <td class="s{{ (c.status // 100) }}">{{ c.status }}</td><td>{{ c.detail }}</td></tr>
+    {% else %}
+      <tr><td colspan="4">None yet. The app's worker calls within a few seconds of a change.</td></tr>
+    {% endfor %}
+  </table></div>
+</main>
+{% endblock %}

@@ -52,18 +52,23 @@ def _write_movement(db, business_id, product_id, delta, reason, source, user_id)
         )
     ]
     for channel_id in channel_ids:
-        # Collapse: drop unsent older pushes; only the newest target matters.
-        db.execute(
-            "DELETE FROM sync_outbox "
-            "WHERE product_id = ? AND channel_id = ? AND status = 'pending'",
-            (product_id, channel_id),
-        )
-        db.execute(
-            "INSERT INTO sync_outbox (product_id, channel_id, target_qty) "
-            "VALUES (?, ?, ?)",
-            (product_id, channel_id, qty),
-        )
+        enqueue_push(db, product_id, channel_id, qty)
     return qty
+
+
+def enqueue_push(db, product_id, channel_id, qty):
+    """Queue "set this channel's quantity to qty". Caller holds the transaction."""
+    # Collapse: drop unsent older pushes; only the newest target matters.
+    db.execute(
+        "DELETE FROM sync_outbox "
+        "WHERE product_id = ? AND channel_id = ? AND status = 'pending'",
+        (product_id, channel_id),
+    )
+    db.execute(
+        "INSERT INTO sync_outbox (product_id, channel_id, target_qty) "
+        "VALUES (?, ?, ?)",
+        (product_id, channel_id, qty),
+    )
 
 
 def apply_movement(db, business_id, product_id, delta, reason, source, user_id=None):

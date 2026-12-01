@@ -3,6 +3,8 @@
 Plan: design doc "Inventory Sync Module - Design". Enabled by inventory.init_app(app).
 """
 
+import os
+
 from flask import Blueprint, abort, g, request
 
 from modules import Module, register_module
@@ -51,10 +53,14 @@ def format_cents(cents):
 def init_app(app):
     """Wire the module into a Flask app."""
     app.teardown_appcontext(close_db)  # registered first so the set-up below is closed too
+    app.config.setdefault("INVENTORY_SANDBOX", os.environ.get("INVENTORY_SANDBOX", "1") != "0")
     with app.app_context():
         db = get_db()
         init_db(db)
+        if app.config["INVENTORY_SANDBOX"]:
+            sandbox.init_app(app, db)
     app.register_blueprint(inventory_bp)
+    _init_sync(app)
     register_module(app, Module(
         key="inventory",
         label="Inventory",
@@ -64,5 +70,34 @@ def init_app(app):
     ))
 
 
+def _init_sync(app):
+    from extensions import csrf
+    from .sync.vault import Vault
+    from .sync.worker import SyncWorker
+
+    app.extensions["inventory_vault"] = Vault.for_app(app)
+    csrf.exempt(sync_routes.webhooks_bp)
+    app.register_blueprint(sync_routes.webhooks_bp)
+
+    @app.cli.command("inventory-worker")
+    def inventory_worker():
+        """Run the channel sync worker in the foreground."""
+        worker = app.extensions.get("inventory_worker")
+        if worker is None:
+            SyncWorker(app).run_forever()
+        else:
+            worker._thread.join()
+
+    # Off in tests (they drive the dispatcher directly) and when INVENTORY_WORKER=0.
+    wanted = app.config.get(
+        "INVENTORY_WORKER", os.environ.get("INVENTORY_WORKER", "1") != "0" and not app.testing)
+    # The debug reloader loads the app twice; only the child process serves requests.
+    reloader_parent = app.debug and os.environ.get("WERKZEUG_RUN_MAIN") != "true"
+    if wanted and not reloader_parent:
+        worker = SyncWorker(app)
+        worker.start()
+        app.extensions["inventory_worker"] = worker
+
+
 # Imported last: routes.py needs inventory_bp (avoids a circular import).
-from . import routes, service  # noqa: E402,F401
+from . import routes, sandbox, service, sync_routes  # noqa: E402,F401
